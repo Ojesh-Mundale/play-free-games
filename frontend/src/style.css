@@ -151,15 +151,17 @@ kbd {
 }
 nav button,
 #filters button,
+#legal button,
 #info {
   justify-content: start;
-  padding: 11px 13px;
+  padding: 10px 13px;
   width: 100%;
   margin: 2px 0;
   gap: 12px;
 }
 nav .on,
-#filters .on {
+#filters .on,
+#legal .on {
   background: var(--ink);
   color: var(--paper);
 }
@@ -176,7 +178,8 @@ h4 {
   padding: 24px 12px 0;
   margin: 18px 0 10px;
 }
-#filters button {
+#filters button,
+#legal button {
   font-weight: 400;
 }
 em {
@@ -669,8 +672,123 @@ article:hover {transform:translate(-2px,-2px);box-shadow:6px 6px var(--shadow)}
 #random,dialog button.cta {border:2px solid #25221f;box-shadow:4px 4px var(--shadow)}
 .buttons button:hover, dialog button:hover,#view:hover {transform:translate(-1px,-1px);box-shadow:5px 5px var(--shadow)}
 .buttons button:active,dialog button:active,#view:active,#random:active {transform:translate(3px,3px);box-shadow:none}
-#filters .on,nav .on {background:var(--yellow);color:#25221f;box-shadow:2px 2px var(--shadow);outline:2px solid #25221f;outline-offset:-2px}
-#filters button {font-weight:600}
+#filters .on,nav .on,#legal .on {background:var(--yellow);color:#25221f;box-shadow:2px 2px var(--shadow);outline:2px solid #25221f;outline-offset:-2px}
+#filters button,#legal button {font-weight:600}
+#coffee-top {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 6px;
+  color: #25221f;
+  background: var(--yellow);
+  border: 2px solid var(--edge);
+  box-shadow: 2px 2px 0 var(--shadow);
+  text-decoration: none;
+  transition: transform 0.18s;
+}
+#coffee-top:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--shadow); }
+.coffee-drawer {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 13px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: var(--yellow);
+  color: #25221f;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  border: 2px solid #25221f;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+@media (max-width: 900px) {
+  #coffee-top { display: none; }
+  .coffee-drawer { display: flex; }
+}
+.legal-card {
+  max-width: 760px;
+  margin: 28px 0 60px;
+  padding: 26px 28px;
+  background: var(--white);
+  border: 2px solid var(--edge);
+  border-radius: 14px;
+  box-shadow: 5px 5px 0 var(--shadow);
+}
+.legal-card .back-btn {
+  padding: 8px 14px;
+  background: var(--paper);
+  border: 2px solid var(--edge);
+  box-shadow: 2px 2px 0 var(--shadow);
+  margin-bottom: 18px;
+}
+.legal-card h2 {
+  margin: 0 0 16px;
+  font-size: 26px;
+}
+.legal-card p {
+  font-size: 16px;
+  margin-bottom: 14px;
+}
+.legal-card code {
+  background: var(--paper);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+.contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--mint);
+  color: #25221f;
+  font-weight: 700;
+  text-decoration: none;
+  border: 2px solid #25221f;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+.inline-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  border: 2px solid #25221f;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+#coffee-modal .coffee-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: var(--yellow);
+  color: #25221f;
+  border: 2px solid #25221f;
+  box-shadow: 3px 3px 0 var(--shadow);
+  margin-bottom: 12px;
+}
+#coffee-modal h2 {
+  justify-content: center;
+  margin: 0 0 10px;
+}
+.coffee-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
 h2 em {background:#d4c0ff;color:#25221f;padding:2px 8px;font-weight:700;border:1.5px solid #25221f;border-radius:5px;letter-spacing:0}
 #grid{padding-right:5px}
 dialog{box-shadow:6px 6px var(--shadow)}

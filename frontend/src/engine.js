@@ -4,7 +4,7 @@ import { buildPuzzleGame } from "./games/puzzles";
 import { buildMusicStrategyGame } from "./games/musicStrategy";
 let mod3dPromise = null;
 const load3D = () => (mod3dPromise ??= import("./games/games3d"));
-export function init(prefs, save, render) {
+export function init(prefs, save, render, onExit) {
   const $ = (s) => document.querySelector(s),
     el = (id) => document.getElementById(id),
     rec = prefs.rec,
@@ -83,7 +83,8 @@ export function init(prefs, save, render) {
     extraKeyDown,
     cleanupFn,
     buttons,
-    particles = [];
+    particles = [],
+    playedRun = false;
   const reducedMotion = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   function beep(hz = 550) {
     if (prefs.mute) return;
@@ -265,7 +266,8 @@ export function init(prefs, save, render) {
     if (id != null) record();
     id = i;
     t = points = 0;
-    particles = [];
+    particles = [],
+    playedRun = false;
     keys = {};
     mode = "ready";
     drag = release = () => {};
@@ -286,6 +288,7 @@ export function init(prefs, save, render) {
     if (buttons.length && !el("controls").childElementCount) renderControls(buttons);
     paint(0);
     function play() {
+      playedRun = true;
       if (rec.includes(i)) rec.splice(rec.indexOf(i), 1);
       rec.unshift(i);
       save();
@@ -351,6 +354,10 @@ export function init(prefs, save, render) {
       cleanupFn = null;
     }
     render();
+    if (playedRun) {
+      playedRun = false;
+      onExit?.();
+    }
   };
   el("back").onclick = () => dlg.close();
   el("pause").onclick = pause;

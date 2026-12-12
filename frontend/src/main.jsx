@@ -5,6 +5,15 @@ import { icon, art } from "./art";
 import { init } from "./engine";
 import { prefs, connect, sync } from "./storage";
 import "./style.css";
+const COFFEE_URL = "https://buymeacoffee.com/ojesh";
+const legalPages = [
+  { name: "Privacy Policy", icon: "shield" },
+  { name: "Terms of Service", icon: "scales" },
+  { name: "Usage Guidelines", icon: "scroll" },
+  { name: "Disclaimer & Cookies", icon: "info" },
+  { name: "Contact", icon: "mail" },
+];
+const legalNames = legalPages.map((p) => p.name);
 const covers = games.map((_, i) => art(i));
 function Icon({ name, fill, size }) {
   return (
@@ -65,7 +74,9 @@ function App() {
     [, refresh] = useReducer((n) => n + 1, 0);
   const player = useRef(),
     input = useRef(),
-    help = useRef();
+    help = useRef(),
+    coffee = useRef(),
+    plays = useRef(0);
   function save() {
     sync(setStatus);
     refresh();
@@ -83,7 +94,15 @@ function App() {
     scrollTo(0, 0);
   }
   useEffect(() => {
-    player.current = init(prefs, save, refresh);
+    player.current = init(prefs, save, refresh, () => {
+      plays.current += 1;
+      const n = plays.current;
+      if (n === 2 || (n > 2 && (n - 2) % 4 === 0)) {
+        setTimeout(() => {
+          if (!document.querySelector("dialog[open]")) coffee.current?.showModal();
+        }, 260);
+      }
+    });
     connect(refresh, setStatus);
     window.addEventListener("online", () => connect(refresh, setStatus));
     document.addEventListener("keydown", (e) => {
@@ -115,6 +134,7 @@ function App() {
     save();
   }
   const q = query.trim().toLowerCase(),
+    isLegal = !q && legalNames.includes(page),
     home = !q && page === "Home",
     title = q ? "Search results" : home ? "All games" : page;
   let ids = games.map((_, i) => i);
@@ -177,7 +197,30 @@ function App() {
         <nav>{links(navs)}</nav>
         <h4>Categories</h4>
         <div id="filters">{links(cats)}</div>
+        <h4>Legal &amp; Info</h4>
+        <div id="legal">
+          {legalPages.map((item) => (
+            <button
+              key={item.name}
+              className={!q && page === item.name ? "on" : ""}
+              onClick={() => go(item.name)}
+            >
+              <Icon name={item.icon} />
+              {item.name}
+            </button>
+          ))}
+        </div>
         <div id="bottom">
+          <a
+            className="coffee-drawer"
+            href={COFFEE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={hide}
+          >
+            <Icon name="coffee" />
+            Buy me a coffee
+          </a>
           <button
             id="info"
             onClick={() => {
@@ -198,6 +241,16 @@ function App() {
           </button>
           <b>{home ? "Dashboard" : title}</b>
           <span id="local">{status}</span>
+          <a
+            id="coffee-top"
+            href={COFFEE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Buy me a coffee"
+            aria-label="Buy me a coffee"
+          >
+            <Icon name="coffee" />
+          </a>
           <button
             title={prefs.mute ? "Enable sound" : "Mute sound"}
             onClick={() => {
@@ -212,81 +265,200 @@ function App() {
           </button>
         </header>
         <div className="wrap">
-          {home && (
-            <section id="hero">
-              <div>
-                <small>Single player &nbsp; / &nbsp; {games.length} games</small>
-                <h1>
-                  Free games.
-                  <br />
-                  <span>Instant fun.</span>
-                </h1>
-                <p>
-                  Pick a game and play right in your browser.
-                  <br />
-                  No downloads. No sign-ups.
-                </p>
-                <div className="buttons">
-                  <button
-                    id="random"
-                    onClick={() =>
-                      player.current.start(
-                        Math.floor(Math.random() * games.length),
-                      )
-                    }
-                  >
-                    <Icon name="dice" />
-                    Surprise me
-                  </button>
-                  <button id="all" onClick={() => go("All games")}>
-                    <Icon name="Games" />
-                    All games
-                  </button>
-                </div>
-              </div>
-              <img
-                src="/console.svg"
-                alt="Handheld arcade with a mountain sunset"
-              />
+          {isLegal ? (
+            <section className="legal-card">
+              <button className="back-btn" onClick={() => go("Home")}>
+                ← Back to games
+              </button>
+              <h2>
+                <Icon
+                  name={legalPages.find((p) => p.name === page)?.icon || "info"}
+                  size={24}
+                />
+                {page}
+              </h2>
+              {page === "Privacy Policy" && (
+                <>
+                  <p>
+                    PlayFree Games requires no sign-ups, passwords, or personal
+                    accounts. Game favorites, recent history, and best scores are
+                    stored locally in your browser via <code>localStorage</code>.
+                  </p>
+                  <p>
+                    When connected to our API, your browser syncs those game
+                    preferences under a randomly generated anonymous bearer key.
+                    The server stores only a SHA-256 hash of that key alongside
+                    your game IDs and scores. Clearing your browser storage
+                    removes access to that anonymous profile.
+                  </p>
+                  <p>
+                    We also use Microsoft Clarity to understand aggregated usage
+                    patterns and improve gameplay and mobile usability.
+                  </p>
+                </>
+              )}
+              {page === "Terms of Service" && (
+                <>
+                  <p>
+                    PlayFree Games is provided free of charge for personal,
+                    non-commercial entertainment directly in your web browser.
+                  </p>
+                  <p>
+                    All games and site features are provided on an &ldquo;as
+                    is&rdquo; basis without warranties of uninterrupted
+                    availability. High scores are client-supplied for personal
+                    records only.
+                  </p>
+                  <p>
+                    Do not attempt to disrupt the API service, scrape
+                    automated requests, or abuse server endpoints.
+                  </p>
+                </>
+              )}
+              {page === "Usage Guidelines" && (
+                <>
+                  <p>
+                    Every game supports keyboard, mouse, and mobile touch
+                    controls. Press <strong>P</strong> to pause during a run or{" "}
+                    <strong>Esc</strong> to return to the dashboard.
+                  </p>
+                  <p>
+                    All games are designed to be playable without audio and to
+                    respect your system&apos;s reduced-motion settings. Toggle
+                    sound or dark mode anytime from the top header.
+                  </p>
+                </>
+              )}
+              {page === "Disclaimer & Cookies" && (
+                <>
+                  <p>
+                    Browser storage (<code>localStorage</code>) is used
+                    exclusively to remember your dark/light theme, sound mute
+                    preference, favorites, recent games, best scores, and
+                    anonymous sync key.
+                  </p>
+                  <p>
+                    Third-party analytics via Microsoft Clarity (
+                    <code>clarity.ms</code>) may set cookies or collect
+                    anonymized interaction telemetry to help us improve site
+                    performance. External links such as Buy Me a Coffee are
+                    governed by their own policies.
+                  </p>
+                </>
+              )}
+              {page === "Contact" && (
+                <>
+                  <p>
+                    Have a game suggestion, bug report, or feedback about
+                    PlayFree Games? Reach out directly by email:
+                  </p>
+                  <p>
+                    <a
+                      className="contact-link"
+                      href="mailto:computerscienceconnect@gmail.com"
+                    >
+                      <Icon name="mail" />
+                      computerscienceconnect@gmail.com
+                    </a>
+                  </p>
+                  <p>
+                    If you enjoy playing PlayFree and want to support future
+                    games and hosting, you can also support the creator on Buy
+                    Me a Coffee:
+                  </p>
+                  <p>
+                    <a
+                      className="cta inline-cta"
+                      href={COFFEE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Icon name="coffee" />
+                      Buy me a coffee
+                    </a>
+                  </p>
+                </>
+              )}
             </section>
+          ) : (
+            <>
+              {home && (
+                <section id="hero">
+                  <div>
+                    <small>Single player &nbsp; / &nbsp; {games.length} games</small>
+                    <h1>
+                      Free games.
+                      <br />
+                      <span>Instant fun.</span>
+                    </h1>
+                    <p>
+                      Pick a game and play right in your browser.
+                      <br />
+                      No downloads. No sign-ups.
+                    </p>
+                    <div className="buttons">
+                      <button
+                        id="random"
+                        onClick={() =>
+                          player.current.start(
+                            Math.floor(Math.random() * games.length),
+                          )
+                        }
+                      >
+                        <Icon name="dice" />
+                        Surprise me
+                      </button>
+                      <button id="all" onClick={() => go("All games")}>
+                        <Icon name="Games" />
+                        All games
+                      </button>
+                    </div>
+                  </div>
+                  <img
+                    src="/console.svg"
+                    alt="Handheld arcade with a mountain sunset"
+                  />
+                </section>
+              )}
+              <div className="row flex items-center justify-between">
+                <h2>
+                  {title}
+                  <em>{ids.length}</em>
+                </h2>
+                <button id="view" onClick={() => flip("list")}>
+                  <Icon name={prefs.list ? "Games" : "list"} />
+                  {prefs.list ? "Grid view" : "List view"}
+                </button>
+              </div>
+              <div
+                id="grid"
+                className={
+                  "grid gap-4 md:gap-5 " +
+                  (prefs.list
+                    ? "list"
+                    : "grid-cols-2 md:grid-cols-3 xl:grid-cols-4")
+                }
+              >
+                {ids.map((i) => (
+                  <Card
+                    key={i}
+                    i={i}
+                    onPlay={() => player.current.start(i)}
+                    onFav={() => favorite(i)}
+                  />
+                ))}
+                {!ids.length && (
+                  <p className="empty">
+                    {q
+                      ? "No matches. Try another game or category."
+                      : page === "Recent"
+                        ? "Games you play will appear here."
+                        : "Tap a heart on any game to save it here."}
+                  </p>
+                )}
+              </div>
+            </>
           )}
-          <div className="row flex items-center justify-between">
-            <h2>
-              {title}
-              <em>{ids.length}</em>
-            </h2>
-            <button id="view" onClick={() => flip("list")}>
-              <Icon name={prefs.list ? "Games" : "list"} />
-              {prefs.list ? "Grid view" : "List view"}
-            </button>
-          </div>
-          <div
-            id="grid"
-            className={
-              "grid gap-4 md:gap-5 " +
-              (prefs.list
-                ? "list"
-                : "grid-cols-2 md:grid-cols-3 xl:grid-cols-4")
-            }
-          >
-            {ids.map((i) => (
-              <Card
-                key={i}
-                i={i}
-                onPlay={() => player.current.start(i)}
-                onFav={() => favorite(i)}
-              />
-            ))}
-            {!ids.length && (
-              <p className="empty">
-                {q
-                  ? "No matches. Try another game or category."
-                  : page === "Recent"
-                    ? "Games you play will appear here."
-                    : "Tap a heart on any game to save it here."}
-              </p>
-            )}
-          </div>
         </div>
       </main>
       <Player />
@@ -302,6 +474,30 @@ function App() {
           removes access to that profile.
         </p>
         <button onClick={() => help.current.close()}>Got it</button>
+      </dialog>
+      <dialog id="coffee-modal" ref={coffee} aria-labelledby="coffee-title">
+        <div className="coffee-badge">
+          <Icon name="coffee" size={28} />
+        </div>
+        <h2 id="coffee-title">Enjoying PlayFree?</h2>
+        <p>
+          PlayFree is free with zero ads and 35 playable browser games. If
+          you&apos;re having fun, consider fueling the next batch of games with
+          a coffee!
+        </p>
+        <div className="coffee-actions">
+          <a
+            className="cta inline-cta"
+            href={COFFEE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => coffee.current.close()}
+          >
+            <Icon name="coffee" />
+            Buy me a coffee
+          </a>
+          <button onClick={() => coffee.current.close()}>Maybe later</button>
+        </div>
       </dialog>
     </>
   );
