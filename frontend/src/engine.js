@@ -1,4 +1,5 @@
 import { games } from "./catalog";
+import { startTutorial, stopTutorial } from "./tutorial";
 import { buildPhysicsGame } from "./games/physics";
 import { buildPuzzleGame } from "./games/puzzles";
 import { buildMusicStrategyGame } from "./games/musicStrategy";
@@ -120,15 +121,21 @@ export function init(prefs, save, render, onExit) {
     el("score").textContent = "Score " + points;
     el("best").textContent = "Best " + Math.max(points, prefs.best[id] || 0);
   }
-  function cover(title, msg, btn, fn) {
+  function cover(title, msg, btn, fn, showTut = false) {
+    stopTutorial();
     el("cover").innerHTML =
       "<h2>" +
       title +
-      "</h2><p>" +
+      "</h2>" +
+      (showTut
+        ? '<span class="tut-tag">HOW TO PLAY</span><canvas class="tut-cv" width="480" height="248"></canvas>'
+        : "") +
+      "<p>" +
       msg +
       "</p><button class=cta>" +
       btn +
       "</button>";
+    if (showTut) startTutorial($(".tut-cv"), id, reducedMotion);
     $("#cover button").onclick = fn;
     el("pause").disabled = true;
   }
@@ -156,9 +163,10 @@ export function init(prefs, save, render, onExit) {
     record();
     keys = {};
     release();
-    cover("Paused", el("tip").textContent, "Resume", resume);
+    cover("Paused", el("tip").textContent, "Resume", resume, true);
   }
   function resume() {
+    stopTutorial();
     mode = "play";
     el("cover").innerHTML = "";
     el("pause").disabled = false;
@@ -295,7 +303,7 @@ export function init(prefs, save, render, onExit) {
       resume();
     }
     if (auto) play();
-    else cover(games[i], tip, "Play", play);
+    else cover(games[i], tip, "Play", play, true);
   }
   function press(k) {
     if (mode != "play") return;
@@ -346,6 +354,7 @@ export function init(prefs, save, render, onExit) {
     if (mode == "play") pause();
   });
   dlg.onclose = () => {
+    stopTutorial();
     record();
     mode = "closed";
     cancelAnimationFrame(frame);

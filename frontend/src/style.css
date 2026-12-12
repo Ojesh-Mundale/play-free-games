@@ -249,6 +249,22 @@ small:before {
 #hero img {
   width: 48%;
   max-height: 365px;
+  cursor: pointer;
+  transition: transform 0.35s cubic-bezier(0.22, 1.4, 0.36, 1), filter 0.3s;
+}
+#hero img:hover {
+  animation: console-wobble 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 12px 0 #25221f24);
+}
+#hero img:active {
+  animation: none;
+  transform: rotate(15deg) scale(0.95);
+}
+@keyframes console-wobble {
+  0% { transform: translateY(0) rotate(0deg) scale(1); }
+  25% { transform: translateY(-10px) rotate(-8deg) scale(1.06); }
+  65% { transform: translateY(-6px) rotate(7deg) scale(1.05); }
+  100% { transform: translateY(0) rotate(0deg) scale(1); }
 }
 h1 {
   font-weight: 800;
@@ -443,21 +459,41 @@ canvas {
 #cover:not(:empty) {
   position: absolute;
   inset: 0;
-  background: #151429ce;
+  background: #151429e6;
   color: white;
   display: grid;
   place-content: center;
   justify-items: center;
   border-radius: 12px;
-  padding: 18px;
+  padding: 12px 16px;
+  overflow-y: auto;
+}
+.tut-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  color: var(--yellow);
+  margin-bottom: 6px;
+}
+.tut-cv {
+  width: min(100%, 240px);
+  height: auto;
+  aspect-ratio: 240 / 124;
+  border-radius: 10px;
+  border: 2px solid #ffffff38;
+  margin-bottom: 10px;
+  flex: none;
 }
 #cover h2,
 #help h2 {
-  margin: 0 0 16px;
+  margin: 0 0 8px;
 }
 #cover p {
   color: white;
-  font-size: 16px;
+  font-size: 13px;
+  line-height: 1.38;
+  margin: 0 0 12px;
+  max-width: 310px;
 }
 .cta {
   padding: 11px 26px;
@@ -537,7 +573,6 @@ body {
     position: absolute;
     right: 0;
     top: 34px;
-    pointer-events: none;
   }
   h1 {
     font-weight: 800;
@@ -596,6 +631,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }
 dialog:has(#cover:not(:empty)) #tip,
@@ -710,9 +746,9 @@ article:hover {transform:translate(-2px,-2px);box-shadow:6px 6px var(--shadow)}
   .coffee-drawer { display: flex; }
 }
 .legal-card {
-  max-width: 760px;
+  max-width: 860px;
   margin: 28px 0 60px;
-  padding: 26px 28px;
+  padding: 28px 32px;
   background: var(--white);
   border: 2px solid var(--edge);
   border-radius: 14px;
@@ -726,12 +762,44 @@ article:hover {transform:translate(-2px,-2px);box-shadow:6px 6px var(--shadow)}
   margin-bottom: 18px;
 }
 .legal-card h2 {
-  margin: 0 0 16px;
-  font-size: 26px;
+  margin: 0 0 18px;
+  font-size: 30px;
+}
+.legal-body .legal-lead {
+  font-size: 17px;
+  color: var(--ink);
+  font-weight: 500;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.legal-card h3 {
+  font-size: 18px;
+  font-weight: 800;
+  margin: 22px 0 8px;
+  letter-spacing: -0.3px;
 }
 .legal-card p {
   font-size: 16px;
+  line-height: 1.6;
   margin-bottom: 14px;
+}
+.legal-card ul {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  color: var(--soft);
+  line-height: 1.6;
+}
+.legal-card li {
+  margin-bottom: 8px;
+}
+@media (max-width: 690px) {
+  .legal-card {
+    padding: 20px 18px;
+    margin: 18px 0 40px;
+  }
+  .legal-card h2 {
+    font-size: 24px;
+  }
 }
 .legal-card code {
   background: var(--paper);

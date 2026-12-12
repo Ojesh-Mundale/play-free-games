@@ -10,7 +10,6 @@ const legalPages = [
   { name: "Privacy Policy", icon: "shield" },
   { name: "Terms of Service", icon: "scales" },
   { name: "Usage Guidelines", icon: "scroll" },
-  { name: "Disclaimer & Cookies", icon: "info" },
   { name: "Contact", icon: "mail" },
 ];
 const legalNames = legalPages.map((p) => p.name);
@@ -278,79 +277,173 @@ function App() {
                 {page}
               </h2>
               {page === "Privacy Policy" && (
-                <>
-                  <p>
-                    PlayFree Games requires no sign-ups, passwords, or personal
-                    accounts. Game favorites, recent history, and best scores are
-                    stored locally in your browser via <code>localStorage</code>.
+                <div className="legal-body">
+                  <p className="legal-lead">
+                    Welcome to PlayFree Games. Your privacy matters to us, and
+                    this platform is built so you can jump straight into playing
+                    without creating an account, entering a password, or
+                    sharing personal details.
                   </p>
+                  <h3>1. Information We Do Not Collect</h3>
                   <p>
-                    When connected to our API, your browser syncs those game
-                    preferences under a randomly generated anonymous bearer key.
-                    The server stores only a SHA-256 hash of that key alongside
-                    your game IDs and scores. Clearing your browser storage
-                    removes access to that anonymous profile.
+                    PlayFree Games does not ask for your name, phone number,
+                    home address, payment details, or account registration to
+                    browse or play any game on the site.
                   </p>
+                  <h3>2. Game Progress &amp; Preferences</h3>
                   <p>
-                    We also use Microsoft Clarity to understand aggregated usage
-                    patterns and improve gameplay and mobile usability.
+                    To make returning to your favorite titles effortless, your
+                    browser remembers practical play preferences—such as your
+                    favorite games, recently played list, personal best scores,
+                    sound mute choice, and light or dark theme selection. These
+                    records remain anonymous and tied only to your browser
+                    session.
                   </p>
-                </>
+                  <h3>3. General Usage Insights</h3>
+                  <p>
+                    We review high-level, aggregated interaction trends—such as
+                    how smoothly pages load and which game categories players
+                    explore most—to fix usability issues and improve mobile and
+                    desktop layouts. This information is used solely to make the
+                    arcade better and is never used to identify individual
+                    players.
+                  </p>
+                  <h3>4. Your Choices &amp; Control</h3>
+                  <ul>
+                    <li>
+                      You can clear your browser&apos;s site data at any time to
+                      reset your saved scores, favorites, and recent history.
+                    </li>
+                    <li>
+                      You can toggle sound effects and visual themes directly
+                      from the top header whenever you like.
+                    </li>
+                    <li>
+                      If you contact us by email, we use your message only to
+                      respond to your question or feedback.
+                    </li>
+                  </ul>
+                  <h3>5. Policy Updates</h3>
+                  <p>
+                    As PlayFree Games grows with new games and features, this
+                    overview may be updated periodically. Continuing to enjoy
+                    the site reflects your acceptance of the latest version.
+                  </p>
+                </div>
               )}
               {page === "Terms of Service" && (
-                <>
-                  <p>
-                    PlayFree Games is provided free of charge for personal,
-                    non-commercial entertainment directly in your web browser.
+                <div className="legal-body">
+                  <p className="legal-lead">
+                    By visiting and playing on PlayFree Games, you agree to
+                    these clear, straightforward terms designed to keep the
+                    platform free, reliable, and fun for everyone.
                   </p>
+                  <h3>1. Free Personal Entertainment</h3>
                   <p>
-                    All games and site features are provided on an &ldquo;as
-                    is&rdquo; basis without warranties of uninterrupted
-                    availability. High scores are client-supplied for personal
-                    records only.
+                    All games hosted on PlayFree Games are provided free of
+                    charge for personal, non-commercial entertainment directly
+                    inside your web browser—with no downloads or subscriptions
+                    required.
                   </p>
+                  <h3>2. Scores &amp; Availability</h3>
                   <p>
-                    Do not attempt to disrupt the API service, scrape
-                    automated requests, or abuse server endpoints.
+                    Best scores and progress indicators are meant for personal
+                    challenge and enjoyment. While we work to keep every game
+                    smooth and accessible, specific titles, layouts, or saved
+                    records may be updated, balanced, or refreshed over time.
                   </p>
-                </>
+                  <h3>3. Respectful &amp; Fair Use</h3>
+                  <ul>
+                    <li>
+                      Do not attempt to disrupt site availability, overload
+                      services, or bypass normal gameplay flows.
+                    </li>
+                    <li>
+                      Automated scraping, bulk harvesting, or unauthorized
+                      redistribution of the site or its games is not permitted.
+                    </li>
+                    <li>
+                      Use the site in compliance with applicable local laws and
+                      regulations.
+                    </li>
+                  </ul>
+                  <h3>4. Original Content &amp; Branding</h3>
+                  <p>
+                    The PlayFree Games name, visual design, custom artwork,
+                    tutorials, and original game implementations belong to
+                    PlayFree Games and may not be copied, resold, or rebranded
+                    without prior permission.
+                  </p>
+                  <h3>5. Service Provided &ldquo;As Is&rdquo;</h3>
+                  <p>
+                    PlayFree Games is offered on an &ldquo;as is&rdquo; and
+                    &ldquo;as available&rdquo; basis without warranties of
+                    uninterrupted uptime or error-free operation across every
+                    device or browser version.
+                  </p>
+                </div>
               )}
               {page === "Usage Guidelines" && (
-                <>
-                  <p>
-                    Every game supports keyboard, mouse, and mobile touch
-                    controls. Press <strong>P</strong> to pause during a run or{" "}
-                    <strong>Esc</strong> to return to the dashboard.
+                <div className="legal-body">
+                  <p className="legal-lead">
+                    PlayFree Games is designed for instant, distraction-free
+                    play on phones, tablets, and desktop computers. Here is a
+                    quick guide to getting the most out of every session.
                   </p>
+                  <h3>1. Learning Each Game Quickly</h3>
                   <p>
-                    All games are designed to be playable without audio and to
-                    respect your system&apos;s reduced-motion settings. Toggle
-                    sound or dark mode anytime from the top header.
+                    Every title includes an animated &ldquo;How to Play&rdquo;
+                    preview right on its start screen before you begin. Take a
+                    moment to watch the demonstration so you know the goal,
+                    hazards, and controls before your run starts.
                   </p>
-                </>
-              )}
-              {page === "Disclaimer & Cookies" && (
-                <>
+                  <h3>2. Controls Across Devices</h3>
+                  <ul>
+                    <li>
+                      <strong>Desktop:</strong> Use Arrow keys, WASD, Space, or
+                      game-specific keys shown below the stage, plus mouse
+                      clicks and drags where prompted.
+                    </li>
+                    <li>
+                      <strong>Mobile &amp; Touch:</strong> Tap or drag directly
+                      on the game stage or use the responsive on-screen buttons
+                      below the canvas. Open the top-left hamburger menu to
+                      browse categories, search, or switch views.
+                    </li>
+                    <li>
+                      <strong>Quick Shortcuts:</strong> Press <strong>P</strong>{" "}
+                      to pause and revisit the animated tutorial anytime, or{" "}
+                      <strong>Esc</strong> to return to the dashboard.
+                    </li>
+                  </ul>
+                  <h3>3. Comfort &amp; Accessibility</h3>
                   <p>
-                    Browser storage (<code>localStorage</code>) is used
-                    exclusively to remember your dark/light theme, sound mute
-                    preference, favorites, recent games, best scores, and
-                    anonymous sync key.
+                    All games are crafted to remain completely playable even
+                    when sound is muted. Visual cues, clear contrast, light and
+                    dark themes, and reduced-motion support ensure comfortable
+                    sessions day or night.
                   </p>
+                  <h3>4. Building Your Collection</h3>
                   <p>
-                    Third-party analytics via Microsoft Clarity (
-                    <code>clarity.ms</code>) may set cookies or collect
-                    anonymized interaction telemetry to help us improve site
-                    performance. External links such as Buy Me a Coffee are
-                    governed by their own policies.
+                    Tap the heart icon on any game card to save it under{" "}
+                    <strong>Favorites</strong>, check{" "}
+                    <strong>Recent</strong> to jump back into titles you just
+                    played, or hit <strong>Surprise me</strong> for a random
+                    pick.
                   </p>
-                </>
+                </div>
               )}
               {page === "Contact" && (
-                <>
+                <div className="legal-body">
+                  <p className="legal-lead">
+                    Have feedback, spotted a bug, or want to suggest a brand-new
+                    game idea for PlayFree Games? We would love to hear from
+                    you!
+                  </p>
+                  <h3>1. Reach Us by Email</h3>
                   <p>
-                    Have a game suggestion, bug report, or feedback about
-                    PlayFree Games? Reach out directly by email:
+                    For general questions, bug reports, game suggestions, or
+                    collaboration inquiries, send a message directly to:
                   </p>
                   <p>
                     <a
@@ -361,10 +454,26 @@ function App() {
                       computerscienceconnect@gmail.com
                     </a>
                   </p>
+                  <h3>2. Helpful Details to Include</h3>
+                  <ul>
+                    <li>
+                      The title of the game or page you were visiting.
+                    </li>
+                    <li>
+                      Whether you were playing on a phone, tablet, or desktop
+                      computer.
+                    </li>
+                    <li>
+                      A quick description of the issue or your idea for making
+                      the experience even better.
+                    </li>
+                  </ul>
+                  <h3>3. Support Future Games</h3>
                   <p>
-                    If you enjoy playing PlayFree and want to support future
-                    games and hosting, you can also support the creator on Buy
-                    Me a Coffee:
+                    PlayFree Games is 100% free to play with zero intrusive
+                    paywalls. If you enjoy spending time here and want to help
+                    support ongoing development and new releases, you can treat
+                    the creator to a coffee:
                   </p>
                   <p>
                     <a
@@ -377,7 +486,7 @@ function App() {
                       Buy me a coffee
                     </a>
                   </p>
-                </>
+                </div>
               )}
             </section>
           ) : (
@@ -479,11 +588,10 @@ function App() {
         <div className="coffee-badge">
           <Icon name="coffee" size={28} />
         </div>
-        <h2 id="coffee-title">Enjoying PlayFree?</h2>
+        <h2 id="coffee-title">Support me to add more free games</h2>
         <p>
-          PlayFree is free with zero ads and 35 playable browser games. If
-          you&apos;re having fun, consider fueling the next batch of games with
-          a coffee!
+          Support me to add more free games! PlayFree is 100% free with zero
+          ads—if you&apos;re having fun, a coffee helps keep new games coming.
         </p>
         <div className="coffee-actions">
           <a
