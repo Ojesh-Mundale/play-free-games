@@ -35,10 +35,11 @@ const mime = {
   ".html": "text/html",
   ".ttf": "font/ttf",
 };
-const validID = (n) => Number.isInteger(n) && n >= 0 && n < 20;
+const GAME_COUNT = 35;
+const validID = (n) => Number.isInteger(n) && n >= 0 && n < GAME_COUNT;
 const validList = (a) =>
   Array.isArray(a) &&
-  a.length <= 20 &&
+  a.length <= GAME_COUNT &&
   a.every(validID) &&
   new Set(a).size === a.length;
 function valid(p) {
@@ -94,7 +95,7 @@ export const server = createServer(async (req, res) => {
       let body = "";
       for await (const chunk of req) {
         body += chunk;
-        if (body.length > 4096) return json(413, { error: "Too large" });
+        if (body.length > 8192) return json(413, { error: "Too large" });
       }
       let p;
       try {

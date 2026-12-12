@@ -1,4 +1,9 @@
 import { games } from "./catalog";
+import { buildPhysicsGame } from "./games/physics";
+import { buildPuzzleGame } from "./games/puzzles";
+import { buildMusicStrategyGame } from "./games/musicStrategy";
+let mod3dPromise = null;
+const load3D = () => (mod3dPromise ??= import("./games/games3d"));
 export function init(prefs, save, render) {
   const $ = (s) => document.querySelector(s),
     el = (id) => document.getElementById(id),
@@ -75,8 +80,11 @@ export function init(prefs, save, render) {
     action,
     drag,
     release,
+    extraKeyDown,
+    cleanupFn,
     buttons,
     particles = [];
+  const reducedMotion = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   function beep(hz = 550) {
     if (prefs.mute) return;
     try {
@@ -96,8 +104,10 @@ export function init(prefs, save, render) {
   function add(n = 1, x = 180, y = 180) {
     points += n;
     beep(525 + (points % 6) * 60);
-    for (let j = 0; j < 12; j++)
-      particles.push({ x, y, v: rand(180) - 90, u: -rand(120), life: 0.45 });
+    if (!reducedMotion) {
+      for (let j = 0; j < 12; j++)
+        particles.push({ x, y, v: rand(180) - 90, u: -rand(120), life: 0.45 });
+    }
   }
   function record() {
     if (points > (prefs.best[id] || 0)) {
@@ -121,11 +131,16 @@ export function init(prefs, save, render) {
     $("#cover button").onclick = fn;
     el("pause").disabled = true;
   }
-  function end(msg = "Game over") {
+  function end(msg = "Game over", isWin = false) {
     if (mode != "play") return;
     mode = "end";
     record();
-    beep(156);
+    if (isWin) {
+      beep(580);
+      setTimeout(() => beep(780), 90);
+    } else {
+      beep(156);
+    }
     cover(
       msg,
       "Score " + points + " · Best " + (prefs.best[id] || 0),
@@ -183,8 +198,70 @@ export function init(prefs, save, render) {
       ((keys.Down || 0) - (keys.Up || 0)) * s,
     ];
   }
-  function start(i, auto = false) {
+  function renderControls(list) {
+    el("controls").replaceChildren();
+    list.forEach((v, j) => {
+      let b = document.createElement("button");
+      if (typeof v === "string") {
+        let k = list === arrows ? dirs[j] : "Space";
+        b.textContent = v;
+        b.ariaLabel = k == "Space" ? v : k;
+        b.onpointerdown = (e) => {
+          e.preventDefault();
+          b.setPointerCapture(e.pointerId);
+          press(k);
+        };
+        b.onlostpointercapture =
+          b.onpointerup =
+          b.onpointercancel =
+            () => delete keys[k];
+        b.onclick = (e) => {
+          if (e.detail === 0) {
+            press(k);
+            delete keys[k];
+          }
+        };
+      } else {
+        b.textContent = v.label;
+        b.ariaLabel = v.ariaLabel || v.label;
+        if (v.disabled) b.disabled = true;
+        if (v.active) b.className = "ctrl-active";
+        if (v.color) b.style.background = v.color;
+        if (v.color) b.style.color = "#201e30";
+        b.onpointerdown = (e) => {
+          e.preventDefault();
+          if (v.disabled) return;
+          b.setPointerCapture(e.pointerId);
+          if (v.key) keys[v.key] = 1;
+          if (v.onPress) v.onPress();
+          else if (v.key) action(v.key);
+        };
+        b.onlostpointercapture =
+          b.onpointerup =
+          b.onpointercancel =
+            () => {
+              if (v.key) delete keys[v.key];
+              if (v.onRelease) v.onRelease();
+            };
+        b.onclick = (e) => {
+          if (e.detail === 0 && !v.disabled) {
+            if (v.onPress) v.onPress();
+            else if (v.key) press(v.key);
+            if (v.key) delete keys[v.key];
+          }
+        };
+      }
+      el("controls").append(b);
+    });
+  }
+  let launchSeq = 0;
+  async function start(i, auto = false) {
+    const seq = ++launchSeq;
     cancelAnimationFrame(frame);
+    if (cleanupFn) {
+      try { cleanupFn(); } catch {}
+      cleanupFn = null;
+    }
     if (id != null) record();
     id = i;
     t = points = 0;
@@ -193,34 +270,20 @@ export function init(prefs, save, render) {
     mode = "ready";
     drag = release = () => {};
     action = () => {};
+    extraKeyDown = null;
     buttons = ["Tap"];
     el("nameplate").textContent = games[i];
     el("controls").replaceChildren();
     if (!dlg.open) dlg.showModal();
-    let tip = build(i);
+    if (i >= 20 && i <= 22) {
+      cover(games[i], "Loading 3D scene...", "Play", () => {});
+      await load3D();
+      if (seq !== launchSeq || !dlg.open) return;
+    }
+    let tip = await build(i);
+    if (seq !== launchSeq || !dlg.open) return;
     el("tip").textContent = tip;
-    buttons.forEach((v, j) => {
-      let b = document.createElement("button"),
-        k = buttons === arrows ? dirs[j] : "Space";
-      b.textContent = v;
-      b.ariaLabel = k == "Space" ? v : k;
-      b.onpointerdown = (e) => {
-        e.preventDefault();
-        b.setPointerCapture(e.pointerId);
-        press(k);
-      };
-      b.onlostpointercapture =
-        b.onpointerup =
-        b.onpointercancel =
-          () => delete keys[k];
-      b.onclick = (e) => {
-        if (e.detail === 0) {
-          press(k);
-          delete keys[k];
-        }
-      };
-      el("controls").append(b);
-    });
+    if (buttons.length && !el("controls").childElementCount) renderControls(buttons);
     paint(0);
     function play() {
       if (rec.includes(i)) rec.splice(rec.indexOf(i), 1);
@@ -263,8 +326,12 @@ export function init(prefs, save, render) {
   }
   window.addEventListener("keydown", (e) => {
     if (!dlg.open) return;
+    if (e.key.toLowerCase() == "p" && !e.repeat) {
+      pause();
+      return;
+    }
+    if (mode == "play" && extraKeyDown && !e.repeat && extraKeyDown(e)) return;
     let k = key(e);
-    if (k.toLowerCase() == "p" && !e.repeat) pause();
     if (!dirs.includes(k) && k != "Space") return;
     e.preventDefault();
     if (e.repeat) return;
@@ -279,12 +346,74 @@ export function init(prefs, save, render) {
     record();
     mode = "closed";
     cancelAnimationFrame(frame);
+    if (cleanupFn) {
+      try { cleanupFn(); } catch {}
+      cleanupFn = null;
+    }
     render();
   };
   el("back").onclick = () => dlg.close();
   el("pause").onclick = pause;
   el("reset").onclick = () => start(id, true);
-  function build(i) {
+  async function build(i) {
+    if (i >= 20) {
+      const api = {
+        cv,
+        ctx,
+        pi,
+        rand,
+        int,
+        cl,
+        dist,
+        many,
+        box,
+        dot,
+        line,
+        label,
+        guy,
+        jewel,
+        colors,
+        yellow,
+        red,
+        mint,
+        blue,
+        violet,
+        white,
+        ink,
+        keys,
+        padMove,
+        reducedMotion,
+        add,
+        beep,
+        end,
+        getScore: () => points,
+        setScore: (v) => {
+          points = v;
+        },
+        getTime: () => t,
+        setButtons(btns) {
+          buttons = btns;
+          renderControls(btns);
+        },
+        setHandlers(h) {
+          if (h.update) update = h.update;
+          if (h.action) action = h.action;
+          if (h.drag) drag = h.drag;
+          if (h.release) release = h.release;
+          if (h.keyDown) extraKeyDown = h.keyDown;
+          if (h.cleanup) cleanupFn = h.cleanup;
+        },
+      };
+      if (i <= 22) {
+        const { build3DGame } = await load3D();
+        return build3DGame(i, api);
+      }
+      return (
+        buildPhysicsGame(i, api) ||
+        buildPuzzleGame(i, api) ||
+        buildMusicStrategyGame(i, api)
+      );
+    }
     let x = 180,
       y = 180,
       u = 0,

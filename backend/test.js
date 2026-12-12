@@ -49,12 +49,12 @@ test("Frontend and isolated player profiles", async (t) => {
       },
       body: JSON.stringify(p),
     });
-  const p = { fav: [0, 3], rec: [12], best: { 12: 99 } };
+  const p = { fav: [0, 3, 34], rec: [12, 25], best: { 12: 99, 34: 45 } };
   assert.equal((await api(p)).status, 200);
   assert.deepEqual(await (await api()).json(), p);
   assert.equal(await (await api(undefined, "b")).json(), null);
-  assert.equal((await api({ ...p, fav: [20] })).status, 400);
+  assert.equal((await api({ ...p, fav: [35] })).status, 400);
   assert.equal((await api(undefined, "z")).status, 401);
-  await api({ ...p, best: { 12: 10 } });
+  await api({ ...p, best: { 12: 10, 34: 12 } });
   assert.deepEqual(await (await api()).json(), p);
 });

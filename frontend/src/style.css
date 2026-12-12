@@ -12,6 +12,10 @@
 * {
   box-sizing: border-box;
 }
+html,
+body {
+  overflow-x: hidden;
+}
 body {
   margin: 0;
   --paper: #f7f5f0;
@@ -110,8 +114,13 @@ main {
 }
 #fold,
 header button {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
+}
+#menu {
+  border: 2px solid var(--edge);
+  background: var(--white);
+  box-shadow: 2px 2px 0 var(--shadow);
 }
 label {
   background: var(--white);
@@ -395,9 +404,10 @@ dialog {
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 18px;
-  width: min(96vw, 70dvh, 680px);
+  width: min(96vw, 560px);
   max-width: none;
-  max-height: 98dvh;
+  max-height: 96dvh;
+  overflow-y: auto;
   text-align: center;
 }
 dialog::backdrop,
@@ -418,6 +428,8 @@ dialog .row {
 }
 #stage {
   position: relative;
+  width: min(100%, 60dvh);
+  margin: 0 auto;
 }
 canvas {
   width: 100%;
@@ -453,14 +465,22 @@ canvas {
 }
 #controls {
   justify-content: center;
+  flex-wrap: wrap;
   gap: 7px;
 }
 #controls button {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 54px;
   touch-action: none;
   user-select: none;
-  min-height: 42px;
-  font-size: 16px;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+#controls button.ctrl-active {
+  background: var(--yellow);
+  color: #25221f;
+  border-color: #25221f;
 }
 [hidden] {
   display: none !important;
@@ -469,7 +489,11 @@ canvas {
   #grid:not(.list) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  body {
+  html,
+body {
+  overflow-x: hidden;
+}
+body {
     --w: 215px;
   }
 }
@@ -505,15 +529,20 @@ canvas {
     padding: 25px 0;
   }
   #hero img {
-    width: 40%;
+    width: 32%;
+    max-height: 112px;
     position: absolute;
-    right: -2%;
-    top: 44px;
+    right: 0;
+    top: 34px;
+    pointer-events: none;
   }
   h1 {
     font-weight: 800;
-    font-size: 8.8vw;
+    font-size: clamp(30px, 8.2vw, 46px);
     margin: 15px 0 22px;
+  }
+  aside kbd {
+    display: none;
   }
   #hero p {
     font-size: 14px;
@@ -608,11 +637,19 @@ button {
 dialog {
   position: fixed;
 }
+html,
+body {
+  overflow-x: hidden;
+}
 body {
   line-height: 1.25;
 }
 
 /* Neobrutalist surfaces and tactile controls */
+html,
+body {
+  overflow-x: hidden;
+}
 body {--edge:#25221f;--shadow:#25221f;--mint:#a1edcf}
 body.dark {--edge:#f2eede;--shadow:#080808}
 aside {border-right:2px solid var(--edge)}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useReducer, memo } from "react";
 import { createRoot } from "react-dom/client";
-import { games, cats, genres, navs } from "./catalog";
+import { games, cats, genres, tags, navs } from "./catalog";
 import { icon, art } from "./art";
 import { init } from "./engine";
 import { prefs, connect, sync } from "./storage";
@@ -120,7 +120,9 @@ function App() {
   let ids = games.map((_, i) => i);
   if (q)
     ids = ids.filter((i) =>
-      (games[i] + " " + cats[genres[i]]).toLowerCase().includes(q),
+      (games[i] + " " + cats[genres[i]] + " " + (tags[i] || ""))
+        .toLowerCase()
+        .includes(q),
     );
   else if (page === "Recent") ids = prefs.rec;
   else if (page === "Favorites") ids = prefs.fav;
@@ -146,7 +148,7 @@ function App() {
             <Icon name="Arcade" size={31} fill="#ffda57" />
             PlayFree
           </button>
-          <button id="fold" aria-label="Collapse sidebar" onClick={toggle}>
+          <button id="fold" aria-label="Close sidebar" onClick={toggle}>
             <Icon name="panel" />
           </button>
         </div>
@@ -191,8 +193,8 @@ function App() {
       <div id="veil" onClick={hide} />
       <main>
         <header className="flex items-center gap-2 sm:gap-3">
-          <button id="menu" aria-label="Open menu" onClick={toggle}>
-            <Icon name="panel" />
+          <button id="menu" aria-label="Open navigation menu" onClick={toggle}>
+            <Icon name="hamburger" size={20} />
           </button>
           <b>{home ? "Dashboard" : title}</b>
           <span id="local">{status}</span>
@@ -213,7 +215,7 @@ function App() {
           {home && (
             <section id="hero">
               <div>
-                <small>Single player &nbsp; / &nbsp; 20 games</small>
+                <small>Single player &nbsp; / &nbsp; {games.length} games</small>
                 <h1>
                   Free games.
                   <br />

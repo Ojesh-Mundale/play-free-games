@@ -27,8 +27,8 @@ export async function connect(refresh, status) {
     if (!res.ok) throw Error();
     const remote = await res.json();
     if (remote && !dirty) {
-      prefs.rec.splice(0, 20, ...remote.rec);
-      prefs.fav.splice(0, 20, ...remote.fav);
+      prefs.rec.splice(0, prefs.rec.length, ...remote.rec);
+      prefs.fav.splice(0, prefs.fav.length, ...remote.fav);
       prefs.best = remote.best;
       localStorage.playfree = JSON.stringify(prefs);
       refresh();

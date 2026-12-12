@@ -23,7 +23,7 @@ To edit React with live reload, keep npm start running and run npm run dev in a 
 
 - frontend/src/main.jsx contains the React dashboard, game cards and navigation.
 - frontend/src/style.css contains Tailwind CSS imports and custom styling.
-- frontend/src/catalog.js, art.js and engine.js contain game names, illustrations and 20 canvas games.
+- frontend/src/catalog.js, art.js and engine.js contain game names, SVG illustrations, and the 35 browser games (with modular 3D/physics/puzzle/music/strategy engines in frontend/src/games/).
 - frontend/src/storage.js handles browser persistence and API synchronization.
 - frontend/public contains the console illustration and fonts.
 - frontend/dist contains the compiled Vite output. Rebuild after editing source.
