@@ -14,6 +14,32 @@ test("Frontend and isolated player profiles", async (t) => {
   });
   const url = "http://127.0.0.1:" + server.address().port;
   assert.equal((await fetch(url)).status, 200);
+  for (const origin of [
+    "https://play-free.games",
+    "https://www.play-free.games",
+    "http://localhost:5173",
+  ]) {
+    const health = await fetch(url + "/api/health", {
+      headers: { Origin: origin },
+    });
+    assert.equal(health.status, 200);
+    assert.equal(health.headers.get("access-control-allow-origin"), origin);
+  }
+  const allowedOrigin = "https://play-free.games";
+  const preflight = await fetch(url + "/api/profile", {
+    method: "OPTIONS",
+    headers: {
+      Origin: allowedOrigin,
+      "Access-Control-Request-Method": "PUT",
+      "Access-Control-Request-Headers": "authorization,content-type",
+    },
+  });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("access-control-allow-origin"), allowedOrigin);
+  const disallowed = await fetch(url + "/api/health", {
+    headers: { Origin: "https://untrusted.example" },
+  });
+  assert.equal(disallowed.headers.get("access-control-allow-origin"), null);
   const api = (p, key = "a") =>
     fetch(url + "/api/profile", {
       method: p ? "PUT" : "GET",

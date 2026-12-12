@@ -30,8 +30,31 @@ To edit React with live reload, keep npm start running and run npm run dev in a 
 - backend/server.js serves the compiled site and a JSON API using Node's built-in HTTP and SQLite modules.
 - backend/test.js uses temporary data for API tests.
 
-## Hosting and data
+## Deploy to Render
 
-For a Node host use Node 23.1.0 or later, npm ci followed by npm run build, then npm start. On Node 23.1 through 23.3, the start and test scripts enable the experimental SQLite module; Node 23.4 and later do not require the flag. Set HOST=0.0.0.0 on a host that requires external binding. PORT defaults to 3000. Use HTTPS, a persistent writable DATA_DIR (defaults to backend/data), and one running instance. Do not publish the database. A static host can serve frontend/dist with browser-only saves.
+Deploy the frontend and API as two separate services from the repository root.
 
-GET /api/health reports readiness. GET and PUT /api/profile use an anonymous bearer key generated and stored by the browser. The database stores a hash of the key plus best scores, favorites and recent games. Clearing browser storage loses access. Scores are client supplied, suitable for personal records only. No accounts or cross-device recovery are included. Before a public launch configure rate limiting, data retention and backups.
+### Static Site (frontend)
+
+- **Root Directory:** repository root (leave blank)
+- **Build Command:** `npm ci && npm run build`
+- **Publish Directory:** `frontend/dist`
+- **Environment Variable:** `VITE_API_URL=https://<your-backend-service>.onrender.com`
+
+Attach `play-free.games` and `www.play-free.games` to this Static Site. Set `VITE_API_URL` to the backend Web Service's `onrender.com` URL, without a trailing slash. Vite uses `/api` through its proxy when `VITE_API_URL` is unset, so local `npm run dev` continues to work.
+
+### Web Service (backend API)
+
+- **Root Directory:** repository root (leave blank)
+- **Build Command:** `npm ci && npm run build`
+- **Start Command:** `npm start`
+- **Environment Variable:** `DATA_DIR=/var/data`
+- **Persistent Disk Mount Path:** `/var/data`
+
+Use the Web Service's generated `onrender.com` URL as `VITE_API_URL` above. Do not attach either custom game domain to the backend. The backend listens on Render's `PORT` and binds to `0.0.0.0`.
+
+Do not publish the database. Use HTTPS and one running backend instance.
+
+The backend allows browser API requests from `https://play-free.games`, `https://www.play-free.games`, and the localhost development origins. It does not allow arbitrary origins.
+
+GET `/api/health` reports readiness. GET and PUT `/api/profile` use an anonymous bearer key generated and stored by the browser. The database stores a hash of the key plus best scores, favorites and recent games. Clearing browser storage loses access. Scores are client supplied, suitable for personal records only. No accounts or cross-device recovery are included. Before a public launch configure rate limiting, data retention and backups.

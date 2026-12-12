@@ -15,7 +15,8 @@ const headers = {
   Authorization: "Bearer " + token,
   "Content-Type": "application/json",
 };
-const endpoint = "/api/profile";
+const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const endpoint = `${apiBase}/api/profile`;
 export async function connect(refresh, status) {
   if (!token) return status("Session only");
   try {

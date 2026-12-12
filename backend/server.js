@@ -11,6 +11,16 @@ const root = join(currentDir, "../frontend/dist");
 const dir = process.env.DATA_DIR || join(currentDir, "data");
 mkdirSync(dir, { recursive: true });
 const db = new DatabaseSync(join(dir, "playfree.sqlite"));
+const allowedOrigins = new Set([
+  "https://play-free.games",
+  "https://www.play-free.games",
+  "http://localhost:3000",
+  "http://localhost:4173",
+  "http://localhost:5173",
+  "http://127.0.0.1:3000",
+  "http://127.0.0.1:4173",
+  "http://127.0.0.1:5173",
+]);
 db.exec(
   "CREATE TABLE IF NOT EXISTS profiles (id TEXT PRIMARY KEY, profile TEXT NOT NULL)",
 );
@@ -46,15 +56,30 @@ function valid(p) {
   );
 }
 export const server = createServer(async (req, res) => {
+  function corsHeaders() {
+    const origin = req.headers.origin;
+    const headers = { Vary: "Origin" };
+    if (allowedOrigins.has(origin)) {
+      headers["Access-Control-Allow-Origin"] = origin;
+      headers["Access-Control-Allow-Methods"] = "GET, PUT, OPTIONS";
+      headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type";
+    }
+    return headers;
+  }
   function json(code, data) {
     res.writeHead(code, {
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
+      ...corsHeaders(),
     });
     res.end(JSON.stringify(data));
   }
   try {
     const path = req.url.split("?")[0];
+    if (path.startsWith("/api/") && req.method === "OPTIONS") {
+      res.writeHead(204, corsHeaders());
+      return res.end();
+    }
     if (path === "/api/health") return json(200, { ok: true });
     if (path === "/api/profile") {
       const auth = req.headers.authorization || "";
@@ -100,9 +125,10 @@ export const server = createServer(async (req, res) => {
     json(err.code === "ENOENT" ? 404 : 500, { error: "Request failed" });
   }
 });
+server.on("close", () => db.close());
 if (process.argv[1] && resolve(process.argv[1]) === currentFile)
   server.listen(
     Number(process.env.PORT || 3000),
-    process.env.HOST || "127.0.0.1",
+    "0.0.0.0",
     () => console.log("PlayFree listening on port " + server.address().port),
   );
