@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "playfree-"));
+const { server } = await import("./server.js");
+test("Frontend and isolated player profiles", async (t) => {
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => {
+    server.close();
+    if (process.platform !== "win32")
+      rmSync(process.env.DATA_DIR, { recursive: true });
+  });
+  const url = "http://127.0.0.1:" + server.address().port;
+  assert.equal((await fetch(url)).status, 200);
+  const api = (p, key = "a") =>
+    fetch(url + "/api/profile", {
+      method: p ? "PUT" : "GET",
+      headers: {
+        Authorization: "Bearer " + key.repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(p),
+    });
+  const p = { fav: [0, 3], rec: [12], best: { 12: 99 } };
+  assert.equal((await api(p)).status, 200);
+  assert.deepEqual(await (await api()).json(), p);
+  assert.equal(await (await api(undefined, "b")).json(), null);
+  assert.equal((await api({ ...p, fav: [20] })).status, 400);
+  assert.equal((await api(undefined, "z")).status, 401);
+  await api({ ...p, best: { 12: 10 } });
+  assert.deepEqual(await (await api()).json(), p);
+});

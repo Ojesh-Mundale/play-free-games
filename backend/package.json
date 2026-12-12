@@ -1,0 +1,8 @@
+{
+  "name": "playfree-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node with-sqlite.js server.js"
+  }
+}

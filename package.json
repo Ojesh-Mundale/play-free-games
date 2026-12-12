@@ -1,0 +1,21 @@
+{
+  "name": "playfree",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "start": "node backend/with-sqlite.js backend/server.js",
+    "build": "npm run build -w frontend",
+    "dev": "vite frontend",
+    "test": "node backend/with-sqlite.js --test backend/test.js"
+  },
+  "engines": {
+    "node": ">=23.1.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3"
+  }
+}

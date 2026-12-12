@@ -1,0 +1,108 @@
+import { createServer } from "node:http";
+import { DatabaseSync } from "node:sqlite";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { dirname, extname, join, resolve } from "node:path";
+import { mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+const currentFile = fileURLToPath(import.meta.url);
+const currentDir = dirname(currentFile);
+const root = join(currentDir, "../frontend/dist");
+const dir = process.env.DATA_DIR || join(currentDir, "data");
+mkdirSync(dir, { recursive: true });
+const db = new DatabaseSync(join(dir, "playfree.sqlite"));
+db.exec(
+  "CREATE TABLE IF NOT EXISTS profiles (id TEXT PRIMARY KEY, profile TEXT NOT NULL)",
+);
+const get = db.prepare("SELECT profile FROM profiles WHERE id=?");
+const put = db.prepare(
+  "INSERT OR REPLACE INTO profiles (id,profile) VALUES (?,?)",
+);
+const mime = {
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+  ".html": "text/html",
+  ".ttf": "font/ttf",
+};
+const validID = (n) => Number.isInteger(n) && n >= 0 && n < 20;
+const validList = (a) =>
+  Array.isArray(a) &&
+  a.length <= 20 &&
+  a.every(validID) &&
+  new Set(a).size === a.length;
+function valid(p) {
+  return (
+    p &&
+    validList(p.rec) &&
+    validList(p.fav) &&
+    p.best &&
+    typeof p.best === "object" &&
+    !Array.isArray(p.best) &&
+    Object.entries(p.best).every(
+      ([k, v]) =>
+        String(+k) === k && validID(+k) && Number.isSafeInteger(v) && v >= 0,
+    )
+  );
+}
+export const server = createServer(async (req, res) => {
+  function json(code, data) {
+    res.writeHead(code, {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    });
+    res.end(JSON.stringify(data));
+  }
+  try {
+    const path = req.url.split("?")[0];
+    if (path === "/api/health") return json(200, { ok: true });
+    if (path === "/api/profile") {
+      const auth = req.headers.authorization || "";
+      if (!/^Bearer [a-f0-9]{64}$/.test(auth))
+        return json(401, { error: "Missing or invalid profile key" });
+      const id = createHash("sha256").update(auth).digest("hex");
+      const existing = JSON.parse(get.get(id)?.profile || "null");
+      if (req.method === "GET") return json(200, existing);
+      if (req.method !== "PUT") return json(405, { error: "Use GET or PUT" });
+      if (req.headers["content-type"]?.split(";")[0] !== "application/json")
+        return json(415, { error: "Expected JSON" });
+      let body = "";
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 4096) return json(413, { error: "Too large" });
+      }
+      let p;
+      try {
+        p = JSON.parse(body);
+      } catch {
+        return json(400, { error: "Invalid JSON" });
+      }
+      if (!valid(p)) return json(400, { error: "Invalid profile" });
+      const { fav, rec, best } = p;
+      for (const [k, v] of Object.entries(existing?.best || {}))
+        best[k] = Math.max(v, best[k] || 0);
+      put.run(id, JSON.stringify({ fav, rec, best }));
+      return json(200, { ok: true });
+    }
+    const file = path === "/" ? "index.html" : path.slice(1);
+    if (
+      !["GET", "HEAD"].includes(req.method) ||
+      !/^([\w-]+\/)*[\w-]+\.(html|js|css|svg|ttf)$/.test(file)
+    )
+      return json(404, { error: "Not found" });
+    const bytes = await readFile(join(root, file));
+    res.writeHead(200, {
+      "Content-Type": mime[extname(file)],
+      "X-Content-Type-Options": "nosniff",
+    });
+    res.end(bytes);
+  } catch (err) {
+    json(err.code === "ENOENT" ? 404 : 500, { error: "Request failed" });
+  }
+});
+if (process.argv[1] && resolve(process.argv[1]) === currentFile)
+  server.listen(
+    Number(process.env.PORT || 3000),
+    process.env.HOST || "127.0.0.1",
+    () => console.log("PlayFree listening on port " + server.address().port),
+  );
