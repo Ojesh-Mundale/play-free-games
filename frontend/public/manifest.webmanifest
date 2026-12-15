@@ -1,0 +1,21 @@
+{
+  "name": "PlayFree Games",
+  "short_name": "PlayFree",
+  "description": "Play 58 free browser games instantly with no downloads or login required.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f5f0",
+  "theme_color": "#ffda57",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

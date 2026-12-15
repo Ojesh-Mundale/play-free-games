@@ -43,10 +43,16 @@ const mime = {
   ".js": "text/javascript",
   ".css": "text/css",
   ".svg": "image/svg+xml",
-  ".html": "text/html",
+  ".html": "text/html; charset=utf-8",
   ".ttf": "font/ttf",
+  ".woff2": "font/woff2",
   ".png": "image/png",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
   ".json": "application/json",
+  ".webmanifest": "application/manifest+json",
+  ".xml": "application/xml; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
 };
 const GAME_COUNT = GAME_CATALOG.length;
 const validID = (n) => Number.isInteger(n) && n >= 0 && n < GAME_COUNT;
@@ -124,18 +130,37 @@ export const server = createServer(async (req, res) => {
       put.run(id, JSON.stringify({ fav, rec, best }));
       return json(200, { ok: true });
     }
-    const file = path === "/" ? "index.html" : path.slice(1);
-    if (
-      !["GET", "HEAD"].includes(req.method) ||
-      !/^([\w.-]+\/)*[\w.-]+\.(html|js|css|svg|ttf|png|json)$/.test(file)
-    )
+    if (!["GET", "HEAD"].includes(req.method)) {
+      return json(405, { error: "Method not allowed" });
+    }
+    const cleanPath = path.replace(/^\/+/, "");
+    let file = cleanPath || "index.html";
+    if (!/\.[a-z0-9]+$/i.test(file) && /^[a-z0-9/_-]+$/i.test(file)) {
+      file = `${file.replace(/\/+$/, "")}/index.html`;
+    }
+    if (!/^([\w.-]+\/)*[\w.-]+\.(html|js|css|svg|ttf|woff2|png|webp|avif|json|webmanifest|xml|txt)$/.test(file)) {
       return json(404, { error: "Not found" });
-    const bytes = await readFile(join(root, file));
-    res.writeHead(200, {
-      "Content-Type": mime[extname(file)],
-      "X-Content-Type-Options": "nosniff",
-    });
-    res.end(bytes);
+    }
+    try {
+      const bytes = await readFile(join(root, file));
+      res.writeHead(200, {
+        "Content-Type": mime[extname(file)] || "application/octet-stream",
+        "X-Content-Type-Options": "nosniff",
+      });
+      return res.end(bytes);
+    } catch (fileErr) {
+      if (fileErr.code === "ENOENT" && extname(file) === ".html") {
+        try {
+          const notFoundBytes = await readFile(join(root, "404.html"));
+          res.writeHead(404, {
+            "Content-Type": "text/html; charset=utf-8",
+            "X-Content-Type-Options": "nosniff",
+          });
+          return res.end(notFoundBytes);
+        } catch {}
+      }
+      throw fileErr;
+    }
   } catch (err) {
     json(err.code === "ENOENT" ? 404 : 500, { error: "Request failed" });
   }

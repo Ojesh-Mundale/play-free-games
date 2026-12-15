@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "rea
 import { io } from "socket.io-client";
 import { AVATARS, AvatarIcon } from "./avatars";
 import { generateQrMatrix } from "./qrSvg";
+import { trackEvent } from "../../../seo/analytics";
 import "./online.css";
 
 const ONLINE_GAMES = {
@@ -140,8 +141,10 @@ export default function OnlineShell({ game, initialRoomCode = "", onExit, onSwit
       "room:create",
       { gameSlug: game.slug, nickname, avatar, sessionId, isPublic },
       (res) => {
-        if (res?.ok) setRoom(res.room);
-        else setErrorMsg(res?.error || "Could not create room");
+        if (res?.ok) {
+          setRoom(res.room);
+          trackEvent("multiplayer_room_created", { game_slug: game.slug, is_public: isPublic });
+        } else setErrorMsg(res?.error || "Could not create room");
       },
     );
   };
@@ -154,8 +157,10 @@ export default function OnlineShell({ game, initialRoomCode = "", onExit, onSwit
       "room:join",
       { roomCode: joinCode, nickname, avatar, sessionId },
       (res) => {
-        if (res?.ok) setRoom(res.room);
-        else setErrorMsg(res?.error || "Could not join room");
+        if (res?.ok) {
+          setRoom(res.room);
+          trackEvent("multiplayer_room_joined", { game_slug: game.slug, method: "code" });
+        } else setErrorMsg(res?.error || "Could not join room");
       },
     );
   };
@@ -167,20 +172,23 @@ export default function OnlineShell({ game, initialRoomCode = "", onExit, onSwit
       "room:quickmatch",
       { gameSlug: game.slug, nickname, avatar, sessionId },
       (res) => {
-        if (res?.ok) setRoom(res.room);
-        else setErrorMsg(res?.error || "Matchmaking failed");
+        if (res?.ok) {
+          setRoom(res.room);
+          trackEvent("multiplayer_room_joined", { game_slug: game.slug, method: "quickmatch" });
+        } else setErrorMsg(res?.error || "Matchmaking failed");
       },
     );
   };
 
   const inviteUrl = room
-    ? `${window.location.origin}/?room=${room.code}&game=${encodeURIComponent(game.slug)}`
+    ? `${window.location.origin}/games/${encodeURIComponent(game.slug)}?room=${room.code}&game=${encodeURIComponent(game.slug)}`
     : "";
 
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(inviteUrl);
       setCopied(true);
+      trackEvent("invite_link_copied", { game_slug: game.slug });
       setTimeout(() => setCopied(false), 1800);
     } catch {}
   };

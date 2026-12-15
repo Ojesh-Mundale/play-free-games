@@ -1,8 +1,9 @@
-import { games } from "./catalog";
+import { games, catalog } from "./catalog";
 import { startTutorial, stopTutorial } from "./tutorial";
 import { buildPhysicsGame } from "./games/physics";
 import { buildPuzzleGame } from "./games/puzzles";
 import { buildMusicStrategyGame } from "./games/musicStrategy";
+import { trackEvent } from "./seo/analytics";
 let mod3dPromise = null;
 const load3D = () => (mod3dPromise ??= import("./games/games3d"));
 export function init(prefs, save, render, onExit) {
@@ -143,6 +144,7 @@ export function init(prefs, save, render, onExit) {
     if (mode != "play") return;
     mode = "end";
     record();
+    trackEvent("game_complete", { game_slug: catalog[id]?.slug || String(id), score: points, win: Boolean(isWin) });
     if (isWin) {
       beep(580);
       setTimeout(() => beep(780), 90);
@@ -300,6 +302,7 @@ export function init(prefs, save, render, onExit) {
       if (rec.includes(i)) rec.splice(rec.indexOf(i), 1);
       rec.unshift(i);
       save();
+      trackEvent(auto ? "game_restart" : "game_start", { game_slug: catalog[i]?.slug || String(i) });
       resume();
     }
     if (auto) play();

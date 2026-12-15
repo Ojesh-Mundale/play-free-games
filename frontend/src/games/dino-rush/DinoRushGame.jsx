@@ -20,6 +20,7 @@ import {
 import { dinoAudio } from "./audio";
 import { drawDino, drawPowerupIcon } from "./dinoRenderer";
 import { drawEnvironmentAndWeather, drawWeatherOverlay } from "./envRenderer";
+import { trackEvent } from "../../seo/analytics";
 import {
   spawnSequence,
   updateObstacle,
@@ -146,6 +147,7 @@ export default function DinoRushGame({ bestScore = 0, onSaveScore, onExit }) {
   }, []);
 
   const startRun = useCallback(() => {
+    const isRestart = phase === "gameover" || phase === "playing" || phase === "paused";
     const latest = loadDinoSave();
     setSaveData(latest);
     stateRef.current = createInitialRun(latest);
@@ -153,7 +155,11 @@ export default function DinoRushGame({ bestScore = 0, onSaveScore, onExit }) {
     setTab("play");
     setPhase("playing");
     dinoAudio.biomeShift(0);
-  }, [createInitialRun]);
+    trackEvent(isRestart ? "game_restart" : "game_start", { game_slug: "dino-rush" });
+    if (latest.completedDailyDate !== getTodayKey()) {
+      trackEvent("daily_challenge_started", { game_slug: "dino-rush", date: getTodayKey() });
+    }
+  }, [createInitialRun, phase]);
 
   const activatePowerup = useCallback((powerId, s, fromMystery = false) => {
     const def = POWERUPS.find((p) => p.id === powerId);
@@ -400,6 +406,7 @@ export default function DinoRushGame({ bestScore = 0, onSaveScore, onExit }) {
       saveDinoSave(next);
       setSaveData(next);
       onSaveScore?.(finalScore);
+      trackEvent("game_complete", { game_slug: "dino-rush", score: finalScore, distance: finalDist });
       setSummary({
         score: finalScore,
         dist: finalDist,

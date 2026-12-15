@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { io as ioClient } from "socket.io-client";
 import { GAME_CATALOG } from "../shared/gameCatalog.js";
+import { validateCatalogSeo } from "../shared/gameSeoData.js";
 
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "playfree-"));
 const { server, io } = await import("./server.js");
@@ -77,6 +78,36 @@ test("Catalog integrity across Single, 2P, and Online games", () => {
   assert.equal(GAME_CATALOG.filter((g) => g.playMode === "single").length, 36);
   assert.equal(GAME_CATALOG.filter((g) => g.playMode === "local2p").length, 12);
   assert.equal(GAME_CATALOG.filter((g) => g.playMode === "online").length, 10);
+  assert.deepEqual(validateCatalogSeo(), []);
+});
+
+test("Prerendered SEO routes, sitemaps, robots.txt, and genuine 404 responses", async () => {
+  if (!server.listening) {
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  }
+  const url = "http://127.0.0.1:" + server.address().port;
+
+  for (const p of [
+    "/",
+    "/games",
+    "/games/dino-rush",
+    "/games/chess",
+    "/category/arcade",
+    "/guides/how-to-play-chess-for-beginners",
+    "/sitemap.xml",
+    "/robots.txt",
+  ]) {
+    const res = await fetch(url + p);
+    assert.equal(res.status, 200, `Expected 200 for ${p}`);
+  }
+
+  const dinoHtml = await (await fetch(url + "/games/dino-rush")).text();
+  assert.match(dinoHtml, /<title>Dino Rush/);
+  assert.match(dinoHtml, /<link rel="canonical" href="https:\/\/play-free\.games\/games\/dino-rush"/);
+  assert.match(dinoHtml, /"@type":"VideoGame"/);
+
+  const notFound = await fetch(url + "/does-not-exist-seo-check");
+  assert.equal(notFound.status, 404);
 });
 
 test("Socket.IO multiplayer room lifecycle, 2P online sync, and word-chain", async (t) => {
