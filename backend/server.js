@@ -6,7 +6,8 @@ import { dirname, extname, join, resolve } from "node:path";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Server as SocketIOServer } from "socket.io";
-import { attachGeoHuntSockets } from "./geohuntRooms.js";
+import { GAME_CATALOG } from "../shared/gameCatalog.js";
+import { attachMultiplayer } from "./multiplayer/roomManager.js";
 
 const currentFile = fileURLToPath(import.meta.url);
 const currentDir = dirname(currentFile);
@@ -45,8 +46,9 @@ const mime = {
   ".html": "text/html",
   ".ttf": "font/ttf",
   ".png": "image/png",
+  ".json": "application/json",
 };
-const GAME_COUNT = 36;
+const GAME_COUNT = GAME_CATALOG.length;
 const validID = (n) => Number.isInteger(n) && n >= 0 && n < GAME_COUNT;
 const validList = (a) =>
   Array.isArray(a) &&
@@ -87,33 +89,13 @@ export const server = createServer(async (req, res) => {
     res.end(JSON.stringify(data));
   }
   try {
-    const urlObj = new URL(req.url, "http://127.0.0.1");
-    const path = urlObj.pathname;
+    const path = req.url.split("?")[0];
     if (path.startsWith("/socket.io/")) return;
     if (path.startsWith("/api/") && req.method === "OPTIONS") {
       res.writeHead(204, corsHeaders());
       return res.end();
     }
-    if (path === "/api/health") return json(200, { ok: true, geohuntRooms: true });
-    if (path === "/api/geohunt/validate" && req.method === "GET") {
-      const lat = Number(urlObj.searchParams.get("lat"));
-      const lng = Number(urlObj.searchParams.get("lng"));
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-        return json(400, { error: "Invalid coordinates" });
-      }
-      const serverKey = process.env.GOOGLE_MAPS_SERVER_KEY;
-      if (!serverKey || process.env.ENABLE_SV_METADATA !== "true") {
-        return json(200, { ok: true, source: "dataset-verified" });
-      }
-      const metaUrl = `https://maps.googleapis.com/maps/api/streetview/metadata?location=${lat},${lng}&radius=75&key=${encodeURIComponent(serverKey)}`;
-      const metaRes = await fetch(metaUrl, { signal: AbortSignal.timeout(4000) });
-      const meta = await metaRes.json();
-      return json(200, {
-        ok: meta.status === "OK",
-        status: meta.status,
-        source: "streetview-metadata",
-      });
-    }
+    if (path === "/api/health") return json(200, { ok: true, multiplayer: true });
     if (path === "/api/profile") {
       const auth = req.headers.authorization || "";
       if (!/^Bearer [a-f0-9]{64}$/.test(auth))
@@ -145,7 +127,7 @@ export const server = createServer(async (req, res) => {
     const file = path === "/" ? "index.html" : path.slice(1);
     if (
       !["GET", "HEAD"].includes(req.method) ||
-      !/^([\w.-]+\/)*[\w.-]+\.(html|js|css|svg|ttf|png)$/.test(file)
+      !/^([\w.-]+\/)*[\w.-]+\.(html|js|css|svg|ttf|png|json)$/.test(file)
     )
       return json(404, { error: "Not found" });
     const bytes = await readFile(join(root, file));
@@ -168,7 +150,7 @@ export const io = new SocketIOServer(server, {
     methods: ["GET", "POST"],
   },
 });
-attachGeoHuntSockets(io);
+attachMultiplayer(io);
 
 server.on("close", () => {
   try {

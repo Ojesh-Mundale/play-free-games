@@ -23,7 +23,9 @@ To edit React with live reload, keep npm start running and run npm run dev in a 
 
 - frontend/src/main.jsx contains the React dashboard, game cards and navigation.
 - frontend/src/style.css contains Tailwind CSS imports and custom styling.
-- frontend/src/catalog.js, art.js and engine.js contain game names, SVG illustrations, and the 35 browser games (with modular 3D/physics/puzzle/music/strategy engines in frontend/src/games/).
+- frontend/src/catalog.js, art.js and engine.js contain game names, SVG illustrations, and the 35 classic browser games (with modular 3D/physics/puzzle/music/strategy engines in frontend/src/games/), plus Dino Rush (`frontend/src/games/dino-rush/`), 12 local & online 2-player games (`frontend/src/games/two-player/`), and 10 online multiplayer games (`frontend/src/games/online/`).
+- shared/gameCatalog.js holds the authoritative dynamic catalog shared between frontend and backend.
+- backend/multiplayer/ holds the Socket.IO room manager and server-authoritative multiplayer game engines.
 - frontend/src/storage.js handles browser persistence and API synchronization.
 - frontend/public contains the console illustration and fonts.
 - frontend/dist contains the compiled Vite output. Rebuild after editing source.

@@ -4,15 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { io as ioClient } from "socket.io-client";
-import { GEOHUNT_LOCATIONS } from "../shared/geohuntLocations.js";
-import {
-  ROUNDS_PER_MATCH,
-  MAX_ROUND_SCORE,
-  haversineDistanceMeters,
-  calculateRoundScore,
-  pickMatchLocations,
-  getTodayIST,
-} from "../shared/geohuntMath.js";
+import { GAME_CATALOG } from "../shared/gameCatalog.js";
 
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "playfree-"));
 const { server, io } = await import("./server.js");
@@ -68,137 +60,111 @@ test("Frontend and isolated player profiles", async () => {
       },
       body: JSON.stringify(p),
     });
-  const p = { fav: [0, 3, 35], rec: [12, 25, 35], best: { 12: 99, 35: 22450 } };
+  const p = { fav: [0, 3, 34, 35], rec: [12, 25, 36], best: { 12: 99, 34: 45, 35: 1420 } };
   assert.equal((await api(p)).status, 200);
   assert.deepEqual(await (await api()).json(), p);
   assert.equal(await (await api(undefined, "b")).json(), null);
-  assert.equal((await api({ ...p, fav: [36] })).status, 400);
+  assert.equal((await api({ ...p, fav: [GAME_CATALOG.length] })).status, 400);
   assert.equal((await api(undefined, "z")).status, 401);
-  await api({ ...p, best: { 12: 10, 35: 12000 } });
+  await api({ ...p, best: { 12: 10, 34: 12, 35: 500 } });
   assert.deepEqual(await (await api()).json(), p);
 });
 
-test("GeoHunt location dataset integrity and math", () => {
-  const mumbai = GEOHUNT_LOCATIONS.filter((l) => l.city === "mumbai");
-  const navi = GEOHUNT_LOCATIONS.filter((l) => l.city === "navi-mumbai");
-  assert.equal(mumbai.length, 100);
-  assert.equal(navi.length, 100);
-  assert.equal(new Set(GEOHUNT_LOCATIONS.map((l) => l.id)).size, 200);
-
-  const requiredCats = ["residential", "station", "market", "highway", "landmark", "bridge", "road"];
-  for (const cat of requiredCats) {
-    assert.ok(mumbai.some((l) => l.category === cat), `Mumbai missing ${cat}`);
-    assert.ok(navi.some((l) => l.category === cat), `Navi Mumbai missing ${cat}`);
-  }
-
-  for (const loc of GEOHUNT_LOCATIONS) {
-    assert.ok(loc.lat >= 18.85 && loc.lat <= 19.32, `lat out of bounds: ${loc.id}`);
-    assert.ok(loc.lng >= 72.74 && loc.lng <= 73.18, `lng out of bounds: ${loc.id}`);
-  }
-
-  // Haversine Gateway of India (18.922, 72.8347) to Vashi Station (19.063, 72.999) ~23 km
-  const distM = haversineDistanceMeters(18.922, 72.8347, 19.063, 72.999);
-  assert.ok(distM > 21000 && distM < 25000, `Unexpected Haversine distance: ${distM}`);
-  assert.equal(calculateRoundScore(10), MAX_ROUND_SCORE);
-  assert.equal(calculateRoundScore(0), MAX_ROUND_SCORE);
-  assert.ok(calculateRoundScore(1000) > 3500 && calculateRoundScore(1000) < 4600);
-  assert.equal(calculateRoundScore(0, { mode: "locality", localityCorrect: false }), 0);
-  assert.equal(
-    calculateRoundScore(0, {
-      mode: "locality",
-      localityCorrect: true,
-      timeLeftSeconds: 60,
-      maxTimeSeconds: 60,
-    }),
-    MAX_ROUND_SCORE,
-  );
-
-  // Zero repeats within a match
-  const m1 = pickMatchLocations(GEOHUNT_LOCATIONS, { cityScope: "mumbai", count: ROUNDS_PER_MATCH });
-  assert.equal(m1.length, 5);
-  assert.equal(new Set(m1.map((x) => x.id)).size, 5);
-  assert.ok(m1.every((x) => x.city === "mumbai"));
-
-  // Deterministic daily seed
-  const seed = `daily-mumbai-${getTodayIST()}`;
-  const d1 = pickMatchLocations(GEOHUNT_LOCATIONS, { cityScope: "mumbai", seed });
-  const d2 = pickMatchLocations(GEOHUNT_LOCATIONS, { cityScope: "mumbai", seed });
-  assert.deepEqual(
-    d1.map((x) => x.id),
-    d2.map((x) => x.id),
-  );
+test("Catalog integrity across Single, 2P, and Online games", () => {
+  assert.equal(GAME_CATALOG.length, 58);
+  assert.equal(new Set(GAME_CATALOG.map((g) => g.id)).size, 58);
+  assert.equal(new Set(GAME_CATALOG.map((g) => g.slug)).size, 58);
+  assert.equal(GAME_CATALOG.filter((g) => g.playMode === "single").length, 36);
+  assert.equal(GAME_CATALOG.filter((g) => g.playMode === "local2p").length, 12);
+  assert.equal(GAME_CATALOG.filter((g) => g.playMode === "online").length, 10);
 });
 
-test("GeoHunt Socket.IO multiplayer room lifecycle", async (t) => {
+test("Socket.IO multiplayer room lifecycle, 2P online sync, and word-chain", async (t) => {
   if (!server.listening) {
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   }
   const url = "http://127.0.0.1:" + server.address().port;
 
-  const host = ioClient(url, { transports: ["websocket"] });
-  const guest = ioClient(url, { transports: ["websocket"] });
+  const c1 = ioClient(url, { transports: ["websocket"] });
+  const c2 = ioClient(url, { transports: ["websocket"] });
   t.after(() => {
-    host.disconnect();
-    guest.disconnect();
+    c1.disconnect();
+    c2.disconnect();
   });
 
   await Promise.all([
-    new Promise((res) => host.on("connect", res)),
-    new Promise((res) => guest.on("connect", res)),
+    new Promise((res) => c1.on("connect", res)),
+    new Promise((res) => c2.on("connect", res)),
   ]);
 
+  // 1. Test Online Word Chain room creation, joining, ready, countdown, and move validation
   const created = await new Promise((res) =>
-    host.emit("room:create", { nickname: "Aarav", cityScope: "both", mode: "solo" }, res),
+    c1.emit("room:create", { gameSlug: "word-chain", nickname: "Aarav", avatar: "dino", sessionId: "s1" }, res),
   );
   assert.equal(created.ok, true);
   assert.equal(created.room.code.length, 6);
 
   const joined = await new Promise((res) =>
-    guest.emit("room:join", { roomCode: created.room.code, nickname: "Diya" }, res),
+    c2.emit("room:join", { roomCode: created.room.code, nickname: "Diya", avatar: "cat", sessionId: "s2" }, res),
   );
   assert.equal(joined.ok, true);
   assert.equal(joined.room.players.length, 2);
 
-  const roundStartP = Promise.all([
-    new Promise((res) => host.once("room:roundStart", res)),
-    new Promise((res) => guest.once("room:roundStart", res)),
-  ]);
-  const started = await new Promise((res) => host.emit("room:start", {}, res));
-  assert.equal(started.ok, true);
+  await new Promise((res) => c2.emit("room:ready", { ready: true }, res));
+  const startedStateP = new Promise((res) => {
+    const handler = (st) => {
+      if (st?.slug === "word-chain") {
+        c1.off("game:state", handler);
+        res(st);
+      }
+    };
+    c1.on("game:state", handler);
+  });
 
-  const [hostRound, guestRound] = await roundStartP;
-  assert.equal(hostRound.roundIndex, 0);
-  assert.equal(hostRound.location.id, guestRound.location.id);
-  // Ensure actual street name/locality is not leaked before reveal
-  assert.equal(hostRound.location.name, undefined);
-  assert.equal(hostRound.location.locality, undefined);
+  const startRes = await new Promise((res) => c1.emit("room:start", {}, res));
+  assert.equal(startRes.ok, true);
+  const initialState = await startedStateP;
+  assert.equal(initialState.turnPlayerId, "s1");
 
-  const revealP = Promise.all([
-    new Promise((res) => host.once("room:roundReveal", res)),
-    new Promise((res) => guest.once("room:roundReveal", res)),
-  ]);
+  // Valid word starting with required letter
+  const validWord = initialState.requiredLetter.toLowerCase() + "apple";
+  const wordRes = await new Promise((res) =>
+    c1.emit("game:action", { type: "word", word: validWord }, res),
+  );
+  assert.equal(wordRes.ok, true);
 
+  // 2. Test 2-Player Online Chess room via quickmatch
+  const c3 = ioClient(url, { transports: ["websocket"] });
+  const c4 = ioClient(url, { transports: ["websocket"] });
+  t.after(() => {
+    c3.disconnect();
+    c4.disconnect();
+  });
   await Promise.all([
-    new Promise((res) =>
-      host.emit(
-        "room:submitGuess",
-        { roundIndex: 0, lat: hostRound.location.lat, lng: hostRound.location.lng },
-        res,
-      ),
-    ),
-    new Promise((res) =>
-      guest.emit(
-        "room:submitGuess",
-        { roundIndex: 0, lat: 19.076, lng: 72.877 },
-        res,
-      ),
-    ),
+    new Promise((res) => c3.on("connect", res)),
+    new Promise((res) => c4.on("connect", res)),
   ]);
 
-  const [hostReveal, guestReveal] = await revealP;
-  assert.ok(hostReveal.actual.name);
-  assert.ok(hostReveal.actual.locality);
-  assert.equal(hostReveal.results.length, 2);
-  assert.equal(hostReveal.results[0].score, MAX_ROUND_SCORE);
-  assert.equal(guestReveal.results.length, 2);
+  const q1 = await new Promise((res) =>
+    c3.emit("room:quickmatch", { gameSlug: "chess", nickname: "P1", avatar: "fox", sessionId: "s3" }, res),
+  );
+  const q2 = await new Promise((res) =>
+    c4.emit("room:quickmatch", { gameSlug: "chess", nickname: "P2", avatar: "owl", sessionId: "s4" }, res),
+  );
+  assert.equal(q1.ok, true);
+  assert.equal(q2.room.code, q1.room.code);
+  assert.equal(q2.room.players.length, 2);
+
+  const chessStartedP = new Promise((res) => {
+    const handler = (st) => {
+      if (st?.slug === "chess" && st?.is2POnline) {
+        c4.off("game:state", handler);
+        res(st);
+      }
+    };
+    c4.on("game:state", handler);
+  });
+  await new Promise((res) => c3.emit("room:start", {}, res));
+  const chessViewP2 = await chessStartedP;
+  assert.equal(chessViewP2.myRole, 2);
 });

@@ -1,12 +1,42 @@
-import React, { useState, useEffect, useRef, useReducer, memo } from "react";
+import React, { useState, useEffect, useRef, useReducer, memo, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
-import { games, GEOHUNT_ID, cats, genres, tags, navs } from "./catalog";
+import { games, catalog, cats, genres, tags, navs, DINO_RUSH_ID } from "./catalog";
 import { icon, art } from "./art";
 import { init } from "./engine";
 import { prefs, connect, sync } from "./storage";
-import GeoHuntGame from "./geohunt/GeoHuntGame";
 import "./style.css";
-import "./geohunt/geohunt.css";
+
+const DinoRushGame = lazy(() => import("./games/dino-rush/DinoRushGame"));
+const OnlineShell = lazy(() => import("./games/online/shared/OnlineShell"));
+
+const SPOTLIGHT_DESCRIPTIONS = {
+  "dino-rush": "Sprint across 10 dynamic biomes, brave 10 weather systems, master 15 power-ups, and conquer 25+ obstacles.",
+  "chess": "Challenge a friend online with full legal moves, castling, en passant, promotion, and optional clocks.",
+  "carrom": "Pocket coins and cover the Queen on a classic wooden carrom board with realistic striker physics.",
+  "air-hockey": "Battle to 7 goals on a glowing neon rink with fast real-time puck physics.",
+  "table-tennis": "Rally fast shots with edge spin and escalating ball speed in 2-player online matches.",
+  "connect-four": "Drop discs head-to-head online and connect four in a row before your opponent.",
+  "checkers": "Capture across the board with multi-jumps and king promotions in real-time 2P rooms.",
+  "dots-and-boxes": "Claim lines and complete territory boxes across selectable grid sizes online.",
+  "mini-golf": "Putt across slopes and hazards head-to-head in lowest-strokes 2-player duels.",
+  "finger-football": "Flick team discs and score goals across a physics pitch against a friend online.",
+  "tug-of-war": "Time your pulls and manage stamina to drag your opponent across the center line.",
+  "reaction-duel": "Test millisecond reflexes across 5 rounds—watch out for false starts!",
+  "table-curling": "Slide granite stones across ice and curl closest to the button to win the end.",
+  "draw-and-guess": "Sketch secret words in real time while up to 12 players race to guess them in chat.",
+  "secret-imposter": "Give clever 1-word clues and vote out the hidden imposter before time runs out.",
+  "typing-battle": "Race live against opponents with real-time WPM and accuracy progress bars.",
+  "memory-battle": "Watch glowing tile sequences and repeat longer patterns faster than your rivals.",
+  "word-chain": "Link words starting with the previous word's final letter before the turn timer expires.",
+  "mini-golf-online": "Compete with up to 8 players across multi-hole physics courses simultaneously.",
+  "blind-builder": "Team up as Architect and Builder to reconstruct hidden colored block blueprints.",
+  "invisible-tag": "Stand completely still to vanish—players only appear while moving across the arena!",
+  "territory-capture": "Carve enclosed loops across a live shared grid to claim the largest territory.",
+  "brain-battle": "Answer logic, math, and trivia challenges faster than opponents for speed bonuses.",
+};
+const SPOTLIGHT_POOL = catalog.filter((g) => g.isNew);
+const INITIAL_SPOTLIGHT =
+  SPOTLIGHT_POOL[Math.floor(Math.random() * SPOTLIGHT_POOL.length)] || catalog[DINO_RUSH_ID];
 const COFFEE_URL = "https://buymeacoffee.com/ojesh";
 const legalPages = [
   { name: "Privacy Policy", icon: "shield" },
@@ -48,17 +78,31 @@ const Player = memo(function Player() {
 });
 function Card({ i, onPlay, onFav }) {
   const selected = prefs.fav.includes(i);
+  const meta = catalog[i];
+  const modeClass =
+    meta?.playMode === "local2p"
+      ? "is-local2p"
+      : meta?.playMode === "online"
+        ? "is-online"
+        : "is-single";
   return (
     <article>
-      <button aria-label={"Play " + games[i]} onClick={onPlay}>
+      <button className="card-play" aria-label={"Play " + games[i]} onClick={onPlay}>
         <div dangerouslySetInnerHTML={{ __html: covers[i] }} />
-        <b>{games[i]}</b>
-        <span className="genre">
-          {cats[genres[i]]}
-          {prefs.best[i] ? " · Best " + prefs.best[i] : ""}
-        </span>
+        <div className="card-body">
+          <b>{games[i]}</b>
+          <span className="genre">
+            {cats[genres[i]]}
+            {prefs.best[i] ? " · Best " + prefs.best[i] : ""}
+          </span>
+          <div className="card-badges">
+            <span className={`mode-pill ${modeClass}`}>{meta?.playerLabel || "1P"}</span>
+            {meta?.isNew && <span className="mode-pill is-new">NEW</span>}
+          </div>
+        </div>
       </button>
       <button
+        className="card-fav"
         aria-label={(selected ? "Unfavorite " : "Favorite ") + games[i]}
         aria-pressed={selected}
         onClick={onFav}
@@ -69,15 +113,20 @@ function Card({ i, onPlay, onFav }) {
   );
 }
 function App() {
-  const initialRoom = new URLSearchParams(window.location.search).get("room") || "";
+  const initialParams = new URLSearchParams(window.location.search);
+  const initialRoom = initialParams.get("room") || "";
+  const initialGameSlug = initialParams.get("game") || "";
+  const initialOnlineGame = initialRoom
+    ? catalog.find((g) => g.slug === initialGameSlug) || catalog.find((g) => g.playMode === "online")
+    : null;
   const [page, setPage] = useState("Home"),
     [query, search] = useState(""),
+    [modeFilter, setModeFilter] = useState("all"),
     [status, setStatus] = useState("Local only"),
-    [geoHuntOpen, setGeoHuntOpen] = useState(Boolean(initialRoom)),
-    [geoHuntConfig, setGeoHuntConfig] = useState({
-      mode: initialRoom ? "multiplayer" : "solo",
-      roomCode: initialRoom,
-    }),
+    [dinoOpen, setDinoOpen] = useState(false),
+    [onlineSession, setOnlineSession] = useState(
+      initialOnlineGame ? { game: initialOnlineGame, roomCode: initialRoom } : null,
+    ),
     [, refresh] = useReducer((n) => n + 1, 0);
   const player = useRef(),
     input = useRef(),
@@ -97,6 +146,7 @@ function App() {
   function go(n) {
     setPage(n);
     search("");
+    setModeFilter("all");
     hide();
     scrollTo(0, 0);
   }
@@ -140,52 +190,82 @@ function App() {
     else prefs.fav.splice(j, 1);
     save();
   }
-  function openGeoHunt(mode = "solo", roomCode = "") {
-    const idx = prefs.rec.indexOf(GEOHUNT_ID);
+  function recordRecentAndBest(gameId, score = null) {
+    const idx = prefs.rec.indexOf(gameId);
     if (idx >= 0) prefs.rec.splice(idx, 1);
-    prefs.rec.unshift(GEOHUNT_ID);
-    if (prefs.rec.length > 12) prefs.rec.length = 12;
+    prefs.rec.unshift(gameId);
+    if (prefs.rec.length > 16) prefs.rec.length = 16;
+    if (typeof score === "number" && score > (prefs.best[gameId] || 0)) {
+      prefs.best[gameId] = score;
+    }
     save();
-    setGeoHuntConfig({ mode, roomCode });
-    setGeoHuntOpen(true);
   }
   function launchGame(i) {
-    if (i === GEOHUNT_ID) return openGeoHunt("solo");
-    player.current.start(i);
-  }
-  function saveGeoHuntBest(score) {
-    if (score > (prefs.best[GEOHUNT_ID] || 0)) {
-      prefs.best[GEOHUNT_ID] = score;
-      save();
+    const meta = catalog[i];
+    if (!meta) return;
+    if (meta.engineType === "dino-rush") {
+      recordRecentAndBest(i);
+      setDinoOpen(true);
+      return;
     }
+    if (meta.engineType === "online2p" || meta.engineType === "online" || meta.engineType === "local2p") {
+      recordRecentAndBest(i);
+      setOnlineSession({ game: meta, roomCode: "" });
+      return;
+    }
+    player.current.start(i);
   }
   const q = query.trim().toLowerCase(),
     isLegal = !q && legalNames.includes(page),
     home = !q && page === "Home",
-    title = q ? "Search results" : home ? "All games" : page;
-  let ids = games.map((_, i) => i);
-  if (q)
-    ids = ids.filter((i) =>
-      (games[i] + " " + cats[genres[i]] + " " + (tags[i] || ""))
+    title = q ? "Search results" : home ? "All Games" : page;
+  let ids = catalog.map((g) => g.id);
+  if (q) {
+    ids = ids.filter((i) => {
+      const g = catalog[i];
+      return (g.name + " " + cats[g.genre] + " " + g.playerLabel + " " + g.tags)
         .toLowerCase()
-        .includes(q),
-    );
-  else if (page === "Recent") ids = prefs.rec;
-  else if (page === "Favorites") ids = prefs.fav;
+        .includes(q);
+    });
+  } else if (page === "Recently Played") ids = prefs.rec.filter((id) => Boolean(catalog[id]));
+  else if (page === "Favorites") ids = prefs.fav.filter((id) => Boolean(catalog[id]));
+  else if (page === "Single Player") ids = ids.filter((i) => catalog[i].playMode === "single");
+  else if (page === "2 Player") ids = ids.filter((i) => catalog[i].playMode === "local2p");
+  else if (page === "Online Multiplayer") ids = ids.filter((i) => catalog[i].playMode === "online");
+  else if (page === "New Games") ids = ids.filter((i) => catalog[i].isNew);
   else if (cats.includes(page))
     ids = ids.filter((i) => genres[i] === cats.indexOf(page));
+
+  if (modeFilter !== "all") {
+    ids = ids.filter((i) => catalog[i].playMode === modeFilter);
+  }
+
+  const navCount = (n) => {
+    if (n === "All Games") return catalog.length;
+    if (n === "Single Player") return catalog.filter((g) => g.playMode === "single").length;
+    if (n === "2 Player") return catalog.filter((g) => g.playMode === "local2p").length;
+    if (n === "Online Multiplayer") return catalog.filter((g) => g.playMode === "online").length;
+    if (n === "Recently Played") return prefs.rec.length;
+    if (n === "Favorites") return prefs.fav.length;
+    if (n === "New Games") return catalog.filter((g) => g.isNew).length;
+    if (cats.includes(n)) return catalog.filter((g) => g.genre === cats.indexOf(n)).length;
+    return null;
+  };
   const links = (items) =>
-    items.map((n, j) => (
-      <button
-        key={n}
-        className={!q && page === n ? "on" : ""}
-        onClick={() => go(n)}
-      >
-        <Icon name={n === "All games" ? "Games" : n} />
-        {n}
-        {items === cats && <em>{genres.filter((v) => v === j).length}</em>}
-      </button>
-    ));
+    items.map((n) => {
+      const count = navCount(n);
+      return (
+        <button
+          key={n}
+          className={!q && page === n ? "on" : ""}
+          onClick={() => go(n)}
+        >
+          <Icon name={n} />
+          {n}
+          {count != null ? <em>{count}</em> : null}
+        </button>
+      );
+    });
   return (
     <>
       <aside>
@@ -522,14 +602,14 @@ function App() {
                 <>
                   <section id="hero">
                     <div>
-                      <small>Single &amp; Multiplayer &nbsp; / &nbsp; {games.length} games</small>
+                      <small>1P, 2P Online &amp; Party Rooms &nbsp; / &nbsp; {games.length} games</small>
                       <h1>
                         Free games.
                         <br />
                         <span>Instant fun.</span>
                       </h1>
                       <p>
-                        Pick a game and play right in your browser.
+                        Pick a solo adventure, duel a friend online, or join live party rooms.
                         <br />
                         No downloads. No sign-ups.
                       </p>
@@ -543,9 +623,13 @@ function App() {
                           <Icon name="dice" />
                           Surprise me
                         </button>
-                        <button id="all" onClick={() => go("All games")}>
-                          <Icon name="Games" />
-                          All games
+                        <button id="all" onClick={() => go("2 Player")}>
+                          <Icon name="2 Player" />
+                          2 Player Online
+                        </button>
+                        <button onClick={() => go("Online Multiplayer")}>
+                          <Icon name="Online Multiplayer" />
+                          Online Rooms
                         </button>
                       </div>
                     </div>
@@ -555,66 +639,44 @@ function App() {
                     />
                   </section>
 
-                  <section className="gh-featured" aria-label="Featured Game GeoHunt">
+                  <section className="dino-featured" aria-label={`Featured Game ${INITIAL_SPOTLIGHT.name}`}>
                     <div>
-                      <div className="gh-featured-badges">
-                        <span className="gh-pill gh-pill-yellow">★ FEATURED GAME</span>
-                        <span className="gh-pill gh-pill-mint">MUMBAI &amp; NAVI MUMBAI</span>
-                        {prefs.best[GEOHUNT_ID] > 0 && (
-                          <span className="gh-pill gh-pill-violet">
-                            Best {prefs.best[GEOHUNT_ID].toLocaleString()} / 25,000
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                        <span className="mode-pill is-new">FEATURED PICK</span>
+                        <span
+                          className={`mode-pill ${
+                            INITIAL_SPOTLIGHT.playMode === "single"
+                              ? "is-single"
+                              : INITIAL_SPOTLIGHT.playMode === "local2p"
+                                ? "is-local2p"
+                                : "is-online"
+                          }`}
+                        >
+                          {INITIAL_SPOTLIGHT.playerLabel}
+                        </span>
+                        <span className="mode-pill">{cats[INITIAL_SPOTLIGHT.genre]}</span>
+                      </div>
+                      <h2>{INITIAL_SPOTLIGHT.name}</h2>
+                      <p>
+                        {SPOTLIGHT_DESCRIPTIONS[INITIAL_SPOTLIGHT.slug] ||
+                          `Jump straight into ${INITIAL_SPOTLIGHT.name} right in your browser.`}
+                      </p>
+                      <div className="buttons">
+                        <button className="cta" onClick={() => launchGame(INITIAL_SPOTLIGHT.id)}>
+                          <Icon name="spark" />
+                          Play {INITIAL_SPOTLIGHT.name}
+                        </button>
+                        {prefs.best[INITIAL_SPOTLIGHT.id] > 0 && (
+                          <span className="mode-pill is-local2p">
+                            Best {prefs.best[INITIAL_SPOTLIGHT.id].toLocaleString()}
                           </span>
                         )}
                       </div>
-                      <h2>GeoHunt: Mumbai &amp; Navi Mumbai</h2>
-                      <p>
-                        Drop into 360° real Street View locations—railway stations,
-                        bazaars, flyovers, and neighbourhood lanes—and race the
-                        60-second clock across 5 rounds.
-                      </p>
-                      <div className="gh-featured-actions">
-                        <button
-                          className="gh-btn gh-btn-yellow"
-                          onClick={() => openGeoHunt("solo")}
-                        >
-                          <Icon name="pin" />
-                          Play GeoHunt
-                        </button>
-                        <button
-                          className="gh-btn gh-btn-mint"
-                          onClick={() => openGeoHunt("daily")}
-                        >
-                          <Icon name="globe" />
-                          Daily Mumbai
-                        </button>
-                        <button
-                          className="gh-btn"
-                          onClick={() => openGeoHunt("multiplayer")}
-                        >
-                          Multiplayer Room
-                        </button>
-                      </div>
                     </div>
-                    <div className="gh-featured-panel">
-                      <div className="gh-featured-stat-grid">
-                        <div className="gh-featured-stat">
-                          <strong>100</strong>
-                          <span>Mumbai</span>
-                        </div>
-                        <div className="gh-featured-stat">
-                          <strong>100</strong>
-                          <span>Navi Mumbai</span>
-                        </div>
-                        <div className="gh-featured-stat">
-                          <strong>25,000</strong>
-                          <span>Max Score</span>
-                        </div>
-                      </div>
-                      <small style={{ color: "#25221f", letterSpacing: "0.4px" }}>
-                        5 Modes: Solo · Daily Mumbai · Private Rooms · Guess the
-                        Locality · Timed Blitz
-                      </small>
-                    </div>
+                    <div
+                      className="spotlight-art"
+                      dangerouslySetInnerHTML={{ __html: covers[INITIAL_SPOTLIGHT.id] }}
+                    />
                   </section>
                 </>
               )}
@@ -627,6 +689,22 @@ function App() {
                   <Icon name={prefs.list ? "Games" : "list"} />
                   {prefs.list ? "Grid view" : "List view"}
                 </button>
+              </div>
+              <div className="mode-filters" role="group" aria-label="Filter by player count">
+                {[
+                  { id: "all", label: "All Player Modes" },
+                  { id: "single", label: "1 Player (Solo)" },
+                  { id: "local2p", label: "2 Player (Online)" },
+                  { id: "online", label: "Online Multiplayer" },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    className={`mode-filter-btn ${modeFilter === f.id ? "on" : ""}`}
+                    onClick={() => setModeFilter(f.id)}
+                  >
+                    {f.label}
+                  </button>
+                ))}
               </div>
               <div
                 id="grid"
@@ -649,9 +727,11 @@ function App() {
                   <p className="empty">
                     {q
                       ? "No matches. Try another game or category."
-                      : page === "Recent"
+                      : page === "Recently Played"
                         ? "Games you play will appear here."
-                        : "Tap a heart on any game to save it here."}
+                        : page === "Favorites"
+                          ? "Tap a heart on any game to save it here."
+                          : "No games match this filter."}
                   </p>
                 )}
               </div>
@@ -660,14 +740,23 @@ function App() {
         </div>
       </main>
       <Player />
-      {geoHuntOpen && (
-        <GeoHuntGame
-          bestScore={prefs.best[GEOHUNT_ID] || 0}
-          initialMode={geoHuntConfig.mode}
-          initialRoomCode={geoHuntConfig.roomCode}
-          onSaveScore={saveGeoHuntBest}
-          onExit={() => setGeoHuntOpen(false)}
-        />
+      {dinoOpen && (
+        <Suspense fallback={<div className="dr-overlay" style={{ justifyContent: "center", alignItems: "center" }}><strong>Loading Dino Rush...</strong></div>}>
+          <DinoRushGame
+            bestScore={prefs.best[DINO_RUSH_ID] || 0}
+            onSaveScore={(score) => recordRecentAndBest(DINO_RUSH_ID, score)}
+            onExit={() => setDinoOpen(false)}
+          />
+        </Suspense>
+      )}
+      {onlineSession && (
+        <Suspense fallback={<div className="dr-overlay" style={{ justifyContent: "center", alignItems: "center" }}><strong>Loading {onlineSession.game.name}...</strong></div>}>
+          <OnlineShell
+            game={onlineSession.game}
+            initialRoomCode={onlineSession.roomCode}
+            onExit={() => setOnlineSession(null)}
+          />
+        </Suspense>
       )}
       <dialog id="help" ref={help}>
         <h2>How to play</h2>
