@@ -83,8 +83,10 @@
   flex: 1;
   min-height: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 10px;
   padding: 12px;
 }
 
@@ -147,22 +149,23 @@
 }
 
 .dr-mobile-bar {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  display: flex;
-  gap: 8px;
+  width: min(100%, 1080px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
   z-index: 5;
 }
 
 .dr-action-fab {
-  padding: 11px 14px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
   border-radius: 12px;
   border: 2px solid #25221f;
   background: #ffda57;
   color: #25221f;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 14px;
   box-shadow: 3px 3px 0 #25221f;
   touch-action: none;
   user-select: none;

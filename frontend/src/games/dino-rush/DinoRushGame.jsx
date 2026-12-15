@@ -1035,32 +1035,6 @@ export default function DinoRushGame({ bestScore = 0, onSaveScore, onExit }) {
             })}
           </div>
 
-          {/* Mobile & Quick Action Controls */}
-          {phase === "playing" && (
-            <div className="dr-mobile-bar">
-              <button
-                className="dr-action-fab"
-                style={{ background: "#a1edcf" }}
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  performSlide();
-                }}
-              >
-                Slide ↓
-              </button>
-              <button
-                className="dr-action-fab"
-                disabled={!heldDef || (hud.cooldowns[heldDef.id] || 0) > 0}
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  triggerHeldPower();
-                }}
-              >
-                {heldDef ? `Use ${heldDef.name} (Shift)` : "Power Empty"}
-              </button>
-            </div>
-          )}
-
           {/* Start / Pause / Gameover / Garage Overlay */}
           {phase !== "playing" && (
             <div className="dr-modal-backdrop">
@@ -1231,6 +1205,44 @@ export default function DinoRushGame({ bestScore = 0, onSaveScore, onExit }) {
             </div>
           )}
         </div>
+
+        {/* Unobstructed Mobile & Quick Action Controls below stage */}
+        {phase === "playing" && (
+          <div className="dr-mobile-bar">
+            <button
+              className="dr-action-fab"
+              style={{ background: "#82bfff" }}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                performJump(true);
+              }}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
+            >
+              Jump ↑
+            </button>
+            <button
+              className="dr-action-fab"
+              style={{ background: "#a1edcf" }}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                performSlide();
+              }}
+            >
+              Slide ↓
+            </button>
+            <button
+              className="dr-action-fab"
+              disabled={!heldDef || (hud.cooldowns[heldDef.id] || 0) > 0}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                triggerHeldPower();
+              }}
+            >
+              {heldDef ? `Use ${heldDef.name}` : "Power"}
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="dr-controls-hint">

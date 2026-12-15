@@ -188,7 +188,8 @@ export default function OnlineShell({ game, initialRoomCode = "", onExit, onSwit
   const qrMatrix = useMemo(() => (showQr && inviteUrl ? generateQrMatrix(inviteUrl) : null), [showQr, inviteUrl]);
 
   const emitAction = (payload, cb) => {
-    socketRef.current?.emit("game:action", payload, cb);
+    if (typeof cb === "function") socketRef.current?.emit("game:action", payload, cb);
+    else socketRef.current?.emit("game:action", payload);
   };
 
   const isHost = room && room.hostId === sessionId;

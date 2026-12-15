@@ -656,7 +656,15 @@ body {
   }
   dialog {
     margin: auto;
-    padding: 10px;
+    padding: 12px;
+  }
+  dialog .row {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  dialog button {
+    min-height: 40px;
+    padding: 8px 12px;
   }
   #local {
     font-size: 11px;

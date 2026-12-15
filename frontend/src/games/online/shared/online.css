@@ -32,6 +32,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-height: 40px;
   padding: 8px 13px;
   border-radius: 8px;
   border: 2px solid var(--edge);
@@ -41,6 +42,8 @@
   font-size: 13px;
   box-shadow: 2px 2px 0 var(--shadow);
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
 }
 .on-btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--shadow); }
 .on-btn:active { transform: translate(2px, 2px); box-shadow: none; }
@@ -87,10 +90,28 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
+.on-dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(2, 48px);
+  gap: 8px;
+  justify-content: center;
+  margin: 12px auto 4px;
+}
+.on-dpad button {
+  width: 52px;
+  height: 48px;
+  font-size: 20px;
+  padding: 0;
+}
+
 @media (max-width: 720px) {
+  .on-topbar { padding: 8px 10px; gap: 6px; }
+  .on-btn { min-height: 42px; padding: 8px 11px; }
+  .on-reactions-bar button { min-width: 40px; min-height: 40px; }
   .on-grid-2 { grid-template-columns: 1fr; }
   .on-body { padding: 10px; }
-  .on-card { padding: 14px; }
+  .on-card { padding: 12px; }
 }
 
 .on-input {

@@ -5,73 +5,80 @@ const H = 360;
 
 export default function MiniGolfOnlineGame({ gameState, room, sessionId, onAction }) {
   const cvRef = useRef(null);
+  const stateRef = useRef(gameState);
+  stateRef.current = gameState;
   const dragRef = useRef({ active: false, aimX: 0, aimY: 0 });
 
   useEffect(() => {
-    const cv = cvRef.current;
-    const ctx = cv?.getContext("2d");
-    if (!ctx || !gameState) return;
-    const hole = gameState.hole;
+    let raf = 0;
+    const render = () => {
+      const cv = cvRef.current;
+      const ctx = cv?.getContext("2d");
+      const gs = stateRef.current;
+      if (ctx && gs) {
+        const hole = gs.hole;
+        ctx.fillStyle = "#5c3d2e";
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#4ade80";
+        ctx.fillRect(16, 16, W - 32, H - 32);
+        ctx.strokeStyle = "#25221f";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(16, 16, W - 32, H - 32);
 
-    ctx.fillStyle = "#5c3d2e";
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#4ade80";
-    ctx.fillRect(16, 16, W - 32, H - 32);
-    ctx.strokeStyle = "#25221f";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(16, 16, W - 32, H - 32);
+        for (const w of hole.walls || []) {
+          ctx.fillStyle = "#a16207";
+          ctx.fillRect(w.x, w.y, w.w, w.h);
+          ctx.strokeRect(w.x, w.y, w.w, w.h);
+        }
 
-    for (const w of hole.walls || []) {
-      ctx.fillStyle = "#a16207";
-      ctx.fillRect(w.x, w.y, w.w, w.h);
-      ctx.strokeRect(w.x, w.y, w.w, w.h);
-    }
+        ctx.fillStyle = "#1c1917";
+        ctx.beginPath();
+        ctx.arc(hole.hole.x, hole.hole.y, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#fffaf2";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(hole.hole.x, hole.hole.y);
+        ctx.lineTo(hole.hole.x, hole.hole.y - 36);
+        ctx.stroke();
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.moveTo(hole.hole.x, hole.hole.y - 36);
+        ctx.lineTo(hole.hole.x + 18, hole.hole.y - 29);
+        ctx.lineTo(hole.hole.x, hole.hole.y - 22);
+        ctx.closePath();
+        ctx.fill();
 
-    // Hole & flag
-    ctx.fillStyle = "#1c1917";
-    ctx.beginPath();
-    ctx.arc(hole.hole.x, hole.hole.y, 14, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#fffaf2";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(hole.hole.x, hole.hole.y);
-    ctx.lineTo(hole.hole.x, hole.hole.y - 36);
-    ctx.stroke();
-    ctx.fillStyle = "#ef4444";
-    ctx.beginPath();
-    ctx.moveTo(hole.hole.x, hole.hole.y - 36);
-    ctx.lineTo(hole.hole.x + 18, hole.hole.y - 29);
-    ctx.lineTo(hole.hole.x, hole.hole.y - 22);
-    ctx.closePath();
-    ctx.fill();
+        const myBall = gs.balls?.[sessionId];
+        if (dragRef.current.active && myBall && !myBall.holed) {
+          const dx = myBall.x - dragRef.current.aimX;
+          const dy = myBall.y - dragRef.current.aimY;
+          ctx.strokeStyle = "#ffda57";
+          ctx.lineWidth = 4;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(myBall.x, myBall.y);
+          ctx.lineTo(myBall.x + dx, myBall.y + dy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
 
-    // Drag aim line
-    const myBall = gameState.balls?.[sessionId];
-    if (dragRef.current.active && myBall && !myBall.holed) {
-      const dx = myBall.x - dragRef.current.aimX;
-      const dy = myBall.y - dragRef.current.aimY;
-      ctx.strokeStyle = "#ffda57";
-      ctx.lineWidth = 4;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.moveTo(myBall.x, myBall.y);
-      ctx.lineTo(myBall.x + dx, myBall.y + dy);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    for (const [sid, b] of Object.entries(gameState.balls || {})) {
-      if (b.holed) continue;
-      ctx.fillStyle = b.color || "#fffdf6";
-      ctx.strokeStyle = sid === sessionId ? "#ffda57" : "#25221f";
-      ctx.lineWidth = sid === sessionId ? 3.5 : 2.2;
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-  }, [gameState, sessionId]);
+        for (const [sid, b] of Object.entries(gs.balls || {})) {
+          if (b.holed) continue;
+          ctx.fillStyle = b.color || "#fffdf6";
+          ctx.strokeStyle = sid === sessionId ? "#ffda57" : "#25221f";
+          ctx.lineWidth = sid === sessionId ? 3.5 : 2.2;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      raf = requestAnimationFrame(render);
+    };
+    raf = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(raf);
+  }, [sessionId]);
 
   if (!gameState) return null;
 

@@ -480,11 +480,19 @@ export function handleGameAction(room, sid, payload) {
     case "draw-and-guess": {
       const drawer = players[e.drawerIndex];
       if (payload.type === "stroke" && drawer.sessionId === sid) {
-        if (e.strokes.length < 300) {
+        const pts = Array.isArray(payload.pts) ? payload.pts.slice(0, 200) : [];
+        if (!pts.length) return { ok: true };
+        const strokeId = payload.strokeId ? String(payload.strokeId).slice(0, 32) : null;
+        const existing = strokeId ? e.strokes.find((s) => s.id === strokeId) : null;
+        if (existing) {
+          existing.pts = pts;
+          e.hooks.onUpdate();
+        } else if (e.strokes.length < 300) {
           e.strokes.push({
+            id: strokeId,
             color: String(payload.color || "#25221f").slice(0, 16),
             size: Math.min(20, Math.max(2, Number(payload.size) || 4)),
-            pts: Array.isArray(payload.pts) ? payload.pts.slice(0, 200) : [],
+            pts,
           });
           e.hooks.onUpdate();
         }
@@ -804,10 +812,10 @@ export function handleGameTick(room) {
       if (b.holed) continue;
       if (Math.hypot(b.vx, b.vy) > 4) {
         anyMoving = true;
-        b.x += b.vx * 0.1;
-        b.y += b.vy * 0.1;
-        b.vx *= 0.86;
-        b.vy *= 0.86;
+        b.x += b.vx * 0.05;
+        b.y += b.vy * 0.05;
+        b.vx *= 0.92;
+        b.vy *= 0.92;
         if (b.x < 24) { b.x = 24; b.vx = Math.abs(b.vx) * 0.8; }
         if (b.x > 616) { b.x = 616; b.vx = -Math.abs(b.vx) * 0.8; }
         if (b.y < 24) { b.y = 24; b.vy = Math.abs(b.vy) * 0.8; }
@@ -815,7 +823,7 @@ export function handleGameTick(room) {
         for (const w of hole.walls) {
           if (b.x > w.x - 8 && b.x < w.x + w.w + 8 && b.y > w.y - 8 && b.y < w.y + w.h + 8) {
             b.vx *= -0.85;
-            b.x += b.vx * 0.08;
+            b.x += b.vx * 0.05;
           }
         }
         if (Math.hypot(b.x - hole.hole.x, b.y - hole.hole.y) < 18) {
@@ -848,8 +856,8 @@ export function handleGameTick(room) {
     finishMatch(room);
   } else if (e.slug === "invisible-tag") {
     const dt = (now - e.lastTick) / 1000;
-    e.lastTick = now;
-    if (dt > 0.5) {
+    if (dt >= 0.45) {
+      e.lastTick = now;
       for (const sid of Object.keys(e.avatars)) {
         if (sid !== e.itId) e.scores[sid] += 5;
       }
@@ -858,7 +866,7 @@ export function handleGameTick(room) {
     if (now >= e.endAt) finishMatch(room);
   } else if (e.slug === "territory-capture") {
     e.stepAcc += 1;
-    if (e.stepAcc >= 3) {
+    if (e.stepAcc >= 5) {
       e.stepAcc = 0;
       for (const [sid, u] of Object.entries(e.units)) {
         u.x = Math.max(0, Math.min(e.GRID - 1, u.x + u.dir[0]));

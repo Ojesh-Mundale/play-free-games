@@ -66,11 +66,13 @@ export default function InvisibleTagOnline({ gameState, room, sessionId, onActio
         <span className="on-pill" style={{ background: "#ffda57" }}>{gameState.timeLeft}s</span>
       </div>
       <canvas ref={cvRef} width={W} height={H} style={{ width: "100%", maxWidth: 640, height: "auto", borderRadius: 12, border: "2.5px solid #25221f" }} />
-      <div className="on-row" style={{ justifyContent: "center", marginTop: 10 }}>
-        <button className="on-btn" onClick={() => onAction({ type: "move", dx: -1, dy: 0 })}>←</button>
-        <button className="on-btn" onClick={() => onAction({ type: "move", dx: 0, dy: -1 })}>↑</button>
-        <button className="on-btn" onClick={() => onAction({ type: "move", dx: 0, dy: 1 })}>↓</button>
-        <button className="on-btn" onClick={() => onAction({ type: "move", dx: 1, dy: 0 })}>→</button>
+      <div className="on-dpad" aria-label="Touch Directional Controls">
+        <span />
+        <button className="on-btn on-btn-yellow" onPointerDown={() => onAction({ type: "move", dx: 0, dy: -1 })}>↑</button>
+        <span />
+        <button className="on-btn on-btn-yellow" onPointerDown={() => onAction({ type: "move", dx: -1, dy: 0 })}>←</button>
+        <button className="on-btn on-btn-yellow" onPointerDown={() => onAction({ type: "move", dx: 0, dy: 1 })}>↓</button>
+        <button className="on-btn on-btn-yellow" onPointerDown={() => onAction({ type: "move", dx: 1, dy: 0 })}>→</button>
       </div>
       <div className="on-row" style={{ justifyContent: "center", marginTop: 8 }}>
         {room.players.map((p) => (

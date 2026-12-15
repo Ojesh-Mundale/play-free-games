@@ -4,7 +4,7 @@ const COLORS = ["#25221f", "#ef4444", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6"
 
 export default function DrawAndGuessOnline({ gameState, room, onAction }) {
   const cvRef = useRef(null);
-  const drawingRef = useRef({ active: false, pts: [] });
+  const drawingRef = useRef({ active: false, pts: [], strokeId: null, lastFlush: 0 });
   const [color, setColor] = useState("#25221f");
   const [size, setSize] = useState(5);
   const [guess, setGuess] = useState("");
@@ -13,6 +13,7 @@ export default function DrawAndGuessOnline({ gameState, room, onAction }) {
     const cv = cvRef.current;
     const ctx = cv?.getContext("2d");
     if (!ctx || !gameState) return;
+    if (drawingRef.current.active && gameState.isDrawer) return;
     ctx.fillStyle = "#fffdf6";
     ctx.fillRect(0, 0, cv.width, cv.height);
     for (const s of gameState.strokes || []) {
@@ -41,7 +42,12 @@ export default function DrawAndGuessOnline({ gameState, room, onAction }) {
   const startDraw = (e) => {
     if (!gameState.isDrawer) return;
     cvRef.current.setPointerCapture(e.pointerId);
-    drawingRef.current = { active: true, pts: [toPt(e)] };
+    drawingRef.current = {
+      active: true,
+      pts: [toPt(e)],
+      strokeId: `s-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      lastFlush: performance.now(),
+    };
   };
 
   const moveDraw = (e) => {
@@ -58,13 +64,19 @@ export default function DrawAndGuessOnline({ gameState, room, onAction }) {
     ctx.moveTo(prev[0], prev[1]);
     ctx.lineTo(pt[0], pt[1]);
     ctx.stroke();
+
+    const now = performance.now();
+    if (now - drawingRef.current.lastFlush > 85) {
+      drawingRef.current.lastFlush = now;
+      onAction({ type: "stroke", strokeId: drawingRef.current.strokeId, color, size, pts: [...pts] });
+    }
   };
 
   const endDraw = () => {
     if (!drawingRef.current.active) return;
     drawingRef.current.active = false;
     if (drawingRef.current.pts.length > 0) {
-      onAction({ type: "stroke", color, size, pts: drawingRef.current.pts });
+      onAction({ type: "stroke", strokeId: drawingRef.current.strokeId, color, size, pts: drawingRef.current.pts });
     }
     drawingRef.current.pts = [];
   };

@@ -27,6 +27,14 @@ function getGameMeta(slug) {
   return GAME_CATALOG.find((g) => g.slug === slug && (g.playMode === "online" || g.playMode === "local2p")) || null;
 }
 
+function ack(cb, data) {
+  if (typeof cb === "function") cb(data);
+}
+
+function safeObj(val) {
+  return val && typeof val === "object" && !Array.isArray(val) ? val : {};
+}
+
 export function attachMultiplayer(io) {
   const rooms = new Map();
   const socketIndex = new Map(); // socket.id -> { roomCode, sessionId }
@@ -133,7 +141,7 @@ export function attachMultiplayer(io) {
         room.tickTimer = setInterval(() => {
           if (room.phase !== "playing" || !room.engine) return;
           handleGameTick(room);
-        }, 100);
+        }, 50);
       } else {
         broadcastRoom(room);
       }
@@ -204,10 +212,11 @@ export function attachMultiplayer(io) {
   sweepTimer.unref?.();
 
   io.on("connection", (socket) => {
-    socket.on("room:create", (payload = {}, cb = () => {}) => {
-      if (!allowRate(socket.id, 10)) return cb({ ok: false, error: "Too many requests" });
+    socket.on("room:create", (rawPayload, cb) => {
+      const payload = safeObj(rawPayload);
+      if (!allowRate(socket.id, 10)) return ack(cb, { ok: false, error: "Too many requests" });
       const meta = getGameMeta(payload.gameSlug);
-      if (!meta) return cb({ ok: false, error: "Invalid multiplayer game" });
+      if (!meta) return ack(cb, { ok: false, error: "Invalid multiplayer game" });
       const sessionId = String(payload.sessionId || socket.id).slice(0, 64);
       const code = genRoomCode(rooms);
       const room = {
@@ -242,15 +251,16 @@ export function attachMultiplayer(io) {
       rooms.set(code, room);
       socket.join(code);
       socketIndex.set(socket.id, { roomCode: code, sessionId });
-      cb({ ok: true, room: serializeRoom(room), sessionId });
+      ack(cb, { ok: true, room: serializeRoom(room), sessionId });
       broadcastRoom(room);
     });
 
-    socket.on("room:join", (payload = {}, cb = () => {}) => {
-      if (!allowRate(socket.id, 15)) return cb({ ok: false, error: "Too many requests" });
+    socket.on("room:join", (rawPayload, cb) => {
+      const payload = safeObj(rawPayload);
+      if (!allowRate(socket.id, 15)) return ack(cb, { ok: false, error: "Too many requests" });
       const code = String(payload.roomCode || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
       const room = rooms.get(code);
-      if (!room) return cb({ ok: false, error: "Room not found. Check the 6-character code." });
+      if (!room) return ack(cb, { ok: false, error: "Room not found. Check the 6-character code." });
 
       const sessionId = String(payload.sessionId || socket.id).slice(0, 64);
       const existing = room.players.find((p) => p.sessionId === sessionId);
@@ -263,14 +273,14 @@ export function attachMultiplayer(io) {
         socket.join(code);
         socketIndex.set(socket.id, { roomCode: code, sessionId });
         room.lastActivity = Date.now();
-        cb({ ok: true, room: serializeRoom(room), sessionId, reconnected: true });
+        ack(cb, { ok: true, room: serializeRoom(room), sessionId, reconnected: true });
         broadcastRoom(room);
         if (room.phase === "playing" || room.phase === "ended") broadcastGameState(room);
         return;
       }
 
-      if (room.phase !== "lobby") return cb({ ok: false, error: "Match already in progress" });
-      if (room.players.length >= room.maxPlayers) return cb({ ok: false, error: "Room is full" });
+      if (room.phase !== "lobby") return ack(cb, { ok: false, error: "Match already in progress" });
+      if (room.players.length >= room.maxPlayers) return ack(cb, { ok: false, error: "Room is full" });
 
       room.players.push({
         sessionId,
@@ -286,14 +296,15 @@ export function attachMultiplayer(io) {
       socket.join(code);
       socketIndex.set(socket.id, { roomCode: code, sessionId });
       room.lastActivity = Date.now();
-      cb({ ok: true, room: serializeRoom(room), sessionId });
+      ack(cb, { ok: true, room: serializeRoom(room), sessionId });
       broadcastRoom(room);
     });
 
-    socket.on("room:quickmatch", (payload = {}, cb = () => {}) => {
-      if (!allowRate(socket.id, 10)) return cb({ ok: false, error: "Too many requests" });
+    socket.on("room:quickmatch", (rawPayload, cb) => {
+      const payload = safeObj(rawPayload);
+      if (!allowRate(socket.id, 10)) return ack(cb, { ok: false, error: "Too many requests" });
       const meta = getGameMeta(payload.gameSlug);
-      if (!meta) return cb({ ok: false, error: "Invalid game" });
+      if (!meta) return ack(cb, { ok: false, error: "Invalid game" });
       const sessionId = String(payload.sessionId || socket.id).slice(0, 64);
 
       let found = null;
@@ -357,42 +368,44 @@ export function attachMultiplayer(io) {
       }
       socket.join(found.code);
       socketIndex.set(socket.id, { roomCode: found.code, sessionId });
-      cb({ ok: true, room: serializeRoom(found), sessionId });
+      ack(cb, { ok: true, room: serializeRoom(found), sessionId });
       broadcastRoom(found);
     });
 
-    socket.on("room:ready", (payload = {}, cb = () => {}) => {
+    socket.on("room:ready", (rawPayload, cb) => {
+      const payload = safeObj(rawPayload);
       const ref = socketIndex.get(socket.id);
       const room = ref && rooms.get(ref.roomCode);
-      if (!room || room.phase !== "lobby") return cb({ ok: false });
+      if (!room || room.phase !== "lobby") return ack(cb, { ok: false });
       const p = room.players.find((pl) => pl.sessionId === ref.sessionId);
-      if (!p) return cb({ ok: false });
+      if (!p) return ack(cb, { ok: false });
       p.ready = typeof payload.ready === "boolean" ? payload.ready : !p.ready;
       room.lastActivity = Date.now();
       broadcastRoom(room);
-      cb({ ok: true });
+      ack(cb, { ok: true });
     });
 
-    socket.on("room:start", (_payload = {}, cb = () => {}) => {
+    socket.on("room:start", (_rawPayload, cb) => {
       const ref = socketIndex.get(socket.id);
       const room = ref && rooms.get(ref.roomCode);
-      if (!room || room.hostId !== ref.sessionId) return cb({ ok: false, error: "Only host can start" });
+      if (!room || room.hostId !== ref.sessionId) return ack(cb, { ok: false, error: "Only host can start" });
       if (room.players.length < room.minPlayers) {
-        return cb({ ok: false, error: `Need at least ${room.minPlayers} players to start` });
+        return ack(cb, { ok: false, error: `Need at least ${room.minPlayers} players to start` });
       }
       if (!room.players.every((p) => p.ready || p.sessionId === room.hostId)) {
-        return cb({ ok: false, error: "All players must be Ready" });
+        return ack(cb, { ok: false, error: "All players must be Ready" });
       }
       startMatch(room);
-      cb({ ok: true });
+      ack(cb, { ok: true });
     });
 
-    socket.on("room:kick", (payload = {}, cb = () => {}) => {
+    socket.on("room:kick", (rawPayload, cb) => {
+      const payload = safeObj(rawPayload);
       const ref = socketIndex.get(socket.id);
       const room = ref && rooms.get(ref.roomCode);
-      if (!room || room.hostId !== ref.sessionId || room.phase !== "lobby") return cb({ ok: false });
+      if (!room || room.hostId !== ref.sessionId || room.phase !== "lobby") return ack(cb, { ok: false });
       const target = room.players.find((p) => p.sessionId === payload.targetSessionId && p.sessionId !== room.hostId);
-      if (!target) return cb({ ok: false });
+      if (!target) return ack(cb, { ok: false });
       if (target.socketId) {
         io.to(target.socketId).emit("room:kicked");
         socketIndex.delete(target.socketId);
@@ -400,10 +413,11 @@ export function attachMultiplayer(io) {
       }
       room.players = room.players.filter((p) => p.sessionId !== target.sessionId);
       broadcastRoom(room);
-      cb({ ok: true });
+      ack(cb, { ok: true });
     });
 
-    socket.on("room:react", (payload = {}) => {
+    socket.on("room:react", (rawPayload) => {
+      const payload = safeObj(rawPayload);
       if (!allowRate(socket.id, 8)) return;
       const ref = socketIndex.get(socket.id);
       const room = ref && rooms.get(ref.roomCode);
@@ -435,13 +449,14 @@ export function attachMultiplayer(io) {
       }
     });
 
-    socket.on("game:action", (payload = {}, cb = () => {}) => {
-      if (!allowRate(socket.id, 36)) return cb({ ok: false, error: "Rate limited" });
+    socket.on("game:action", (rawPayload, cb) => {
+      const payload = safeObj(rawPayload);
+      if (!allowRate(socket.id, 60)) return ack(cb, { ok: false, error: "Rate limited" });
       const ref = socketIndex.get(socket.id);
       const room = ref && rooms.get(ref.roomCode);
-      if (!room || room.phase !== "playing" || !room.engine) return cb({ ok: false });
+      if (!room || room.phase !== "playing" || !room.engine) return ack(cb, { ok: false });
       const res = handleGameAction(room, ref.sessionId, payload);
-      cb(res || { ok: true });
+      ack(cb, res || { ok: true });
     });
 
     socket.on("room:leave", () => {

@@ -167,4 +167,9 @@ test("Socket.IO multiplayer room lifecycle, 2P online sync, and word-chain", asy
   await new Promise((res) => c3.emit("room:start", {}, res));
   const chessViewP2 = await chessStartedP;
   assert.equal(chessViewP2.myRole, 2);
+
+  // Verify omitting or passing null callback to game:action never crashes server
+  c3.emit("game:action", { type: "syncState", state: { turn: "b" } });
+  c4.emit("game:action", { type: "p2Action", action: { kind: "pull" } }, null);
+  await new Promise((res) => setTimeout(res, 120));
 });
