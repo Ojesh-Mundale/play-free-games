@@ -5,6 +5,9 @@ import { readFile } from "node:fs/promises";
 import { dirname, extname, join, resolve } from "node:path";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { Server as SocketIOServer } from "socket.io";
+import { attachGeoHuntSockets } from "./geohuntRooms.js";
+
 const currentFile = fileURLToPath(import.meta.url);
 const currentDir = dirname(currentFile);
 const root = join(currentDir, "../frontend/dist");
@@ -21,6 +24,13 @@ const allowedOrigins = new Set([
   "http://127.0.0.1:4173",
   "http://127.0.0.1:5173",
 ]);
+if (process.env.FRONTEND_ORIGIN) {
+  for (const o of process.env.FRONTEND_ORIGIN.split(",")) {
+    const trimmed = o.trim();
+    if (trimmed) allowedOrigins.add(trimmed);
+  }
+}
+
 db.exec(
   "CREATE TABLE IF NOT EXISTS profiles (id TEXT PRIMARY KEY, profile TEXT NOT NULL)",
 );
@@ -34,8 +44,9 @@ const mime = {
   ".svg": "image/svg+xml",
   ".html": "text/html",
   ".ttf": "font/ttf",
+  ".png": "image/png",
 };
-const GAME_COUNT = 35;
+const GAME_COUNT = 36;
 const validID = (n) => Number.isInteger(n) && n >= 0 && n < GAME_COUNT;
 const validList = (a) =>
   Array.isArray(a) &&
@@ -76,12 +87,33 @@ export const server = createServer(async (req, res) => {
     res.end(JSON.stringify(data));
   }
   try {
-    const path = req.url.split("?")[0];
+    const urlObj = new URL(req.url, "http://127.0.0.1");
+    const path = urlObj.pathname;
+    if (path.startsWith("/socket.io/")) return;
     if (path.startsWith("/api/") && req.method === "OPTIONS") {
       res.writeHead(204, corsHeaders());
       return res.end();
     }
-    if (path === "/api/health") return json(200, { ok: true });
+    if (path === "/api/health") return json(200, { ok: true, geohuntRooms: true });
+    if (path === "/api/geohunt/validate" && req.method === "GET") {
+      const lat = Number(urlObj.searchParams.get("lat"));
+      const lng = Number(urlObj.searchParams.get("lng"));
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        return json(400, { error: "Invalid coordinates" });
+      }
+      const serverKey = process.env.GOOGLE_MAPS_SERVER_KEY;
+      if (!serverKey || process.env.ENABLE_SV_METADATA !== "true") {
+        return json(200, { ok: true, source: "dataset-verified" });
+      }
+      const metaUrl = `https://maps.googleapis.com/maps/api/streetview/metadata?location=${lat},${lng}&radius=75&key=${encodeURIComponent(serverKey)}`;
+      const metaRes = await fetch(metaUrl, { signal: AbortSignal.timeout(4000) });
+      const meta = await metaRes.json();
+      return json(200, {
+        ok: meta.status === "OK",
+        status: meta.status,
+        source: "streetview-metadata",
+      });
+    }
     if (path === "/api/profile") {
       const auth = req.headers.authorization || "";
       if (!/^Bearer [a-f0-9]{64}$/.test(auth))
@@ -113,7 +145,7 @@ export const server = createServer(async (req, res) => {
     const file = path === "/" ? "index.html" : path.slice(1);
     if (
       !["GET", "HEAD"].includes(req.method) ||
-      !/^([\w-]+\/)*[\w-]+\.(html|js|css|svg|ttf)$/.test(file)
+      !/^([\w.-]+\/)*[\w.-]+\.(html|js|css|svg|ttf|png)$/.test(file)
     )
       return json(404, { error: "Not found" });
     const bytes = await readFile(join(root, file));
@@ -126,7 +158,23 @@ export const server = createServer(async (req, res) => {
     json(err.code === "ENOENT" ? 404 : 500, { error: "Request failed" });
   }
 });
-server.on("close", () => db.close());
+
+export const io = new SocketIOServer(server, {
+  cors: {
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.has(origin)) callback(null, true);
+      else callback(new Error("Origin not allowed"));
+    },
+    methods: ["GET", "POST"],
+  },
+});
+attachGeoHuntSockets(io);
+
+server.on("close", () => {
+  try {
+    if (db.isOpen) db.close();
+  } catch {}
+});
 if (process.argv[1] && resolve(process.argv[1]) === currentFile)
   server.listen(
     Number(process.env.PORT || 3000),

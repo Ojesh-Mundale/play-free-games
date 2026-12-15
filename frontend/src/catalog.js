@@ -34,14 +34,16 @@ export const games = [
     "Lantern Hollow",
     "Signal Relay",
     "Tidepool Forge",
+    "GeoHunt",
   ],
+  GEOHUNT_ID = 35,
   cats = ["Arcade", "Action", "Puzzle", "Skill", "Strategy"],
   // 0: Arcade, 1: Action, 2: Puzzle, 3: Skill, 4: Strategy
   genres = [
     0, 3, 0, 1, 2, 3, 1, 1, 0, 2,
     0, 3, 4, 2, 3, 4, 4, 0, 1, 2,
     1, 3, 0, 4, 3, 2, 0, 2, 3, 2,
-    4, 4, 2, 2, 0,
+    4, 4, 2, 2, 0, 3,
   ],
   tags = [
     "gravity flip runner",
@@ -79,5 +81,6 @@ export const games = [
     "exploration short story endings",
     "circuit logic pipe relay",
     "isometric 3d alchemy sorting",
+    "mumbai navi mumbai street view geography map geohunt multiplayer daily",
   ],
   navs = ["Home", "All games", "Recent", "Favorites"];

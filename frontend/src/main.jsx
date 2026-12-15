@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef, useReducer, memo } from "react";
 import { createRoot } from "react-dom/client";
-import { games, cats, genres, tags, navs } from "./catalog";
+import { games, GEOHUNT_ID, cats, genres, tags, navs } from "./catalog";
 import { icon, art } from "./art";
 import { init } from "./engine";
 import { prefs, connect, sync } from "./storage";
+import GeoHuntGame from "./geohunt/GeoHuntGame";
 import "./style.css";
+import "./geohunt/geohunt.css";
 const COFFEE_URL = "https://buymeacoffee.com/ojesh";
 const legalPages = [
   { name: "Privacy Policy", icon: "shield" },
@@ -67,9 +69,15 @@ function Card({ i, onPlay, onFav }) {
   );
 }
 function App() {
+  const initialRoom = new URLSearchParams(window.location.search).get("room") || "";
   const [page, setPage] = useState("Home"),
     [query, search] = useState(""),
     [status, setStatus] = useState("Local only"),
+    [geoHuntOpen, setGeoHuntOpen] = useState(Boolean(initialRoom)),
+    [geoHuntConfig, setGeoHuntConfig] = useState({
+      mode: initialRoom ? "multiplayer" : "solo",
+      roomCode: initialRoom,
+    }),
     [, refresh] = useReducer((n) => n + 1, 0);
   const player = useRef(),
     input = useRef(),
@@ -131,6 +139,25 @@ function App() {
     if (j < 0) prefs.fav.unshift(i);
     else prefs.fav.splice(j, 1);
     save();
+  }
+  function openGeoHunt(mode = "solo", roomCode = "") {
+    const idx = prefs.rec.indexOf(GEOHUNT_ID);
+    if (idx >= 0) prefs.rec.splice(idx, 1);
+    prefs.rec.unshift(GEOHUNT_ID);
+    if (prefs.rec.length > 12) prefs.rec.length = 12;
+    save();
+    setGeoHuntConfig({ mode, roomCode });
+    setGeoHuntOpen(true);
+  }
+  function launchGame(i) {
+    if (i === GEOHUNT_ID) return openGeoHunt("solo");
+    player.current.start(i);
+  }
+  function saveGeoHuntBest(score) {
+    if (score > (prefs.best[GEOHUNT_ID] || 0)) {
+      prefs.best[GEOHUNT_ID] = score;
+      save();
+    }
   }
   const q = query.trim().toLowerCase(),
     isLegal = !q && legalNames.includes(page),
@@ -492,42 +519,104 @@ function App() {
           ) : (
             <>
               {home && (
-                <section id="hero">
-                  <div>
-                    <small>Single player &nbsp; / &nbsp; {games.length} games</small>
-                    <h1>
-                      Free games.
-                      <br />
-                      <span>Instant fun.</span>
-                    </h1>
-                    <p>
-                      Pick a game and play right in your browser.
-                      <br />
-                      No downloads. No sign-ups.
-                    </p>
-                    <div className="buttons">
-                      <button
-                        id="random"
-                        onClick={() =>
-                          player.current.start(
-                            Math.floor(Math.random() * games.length),
-                          )
-                        }
-                      >
-                        <Icon name="dice" />
-                        Surprise me
-                      </button>
-                      <button id="all" onClick={() => go("All games")}>
-                        <Icon name="Games" />
-                        All games
-                      </button>
+                <>
+                  <section id="hero">
+                    <div>
+                      <small>Single &amp; Multiplayer &nbsp; / &nbsp; {games.length} games</small>
+                      <h1>
+                        Free games.
+                        <br />
+                        <span>Instant fun.</span>
+                      </h1>
+                      <p>
+                        Pick a game and play right in your browser.
+                        <br />
+                        No downloads. No sign-ups.
+                      </p>
+                      <div className="buttons">
+                        <button
+                          id="random"
+                          onClick={() =>
+                            launchGame(Math.floor(Math.random() * games.length))
+                          }
+                        >
+                          <Icon name="dice" />
+                          Surprise me
+                        </button>
+                        <button id="all" onClick={() => go("All games")}>
+                          <Icon name="Games" />
+                          All games
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                  <img
-                    src="/console.svg"
-                    alt="Handheld arcade with a mountain sunset"
-                  />
-                </section>
+                    <img
+                      src="/console.svg"
+                      alt="Handheld arcade with a mountain sunset"
+                    />
+                  </section>
+
+                  <section className="gh-featured" aria-label="Featured Game GeoHunt">
+                    <div>
+                      <div className="gh-featured-badges">
+                        <span className="gh-pill gh-pill-yellow">★ FEATURED GAME</span>
+                        <span className="gh-pill gh-pill-mint">MUMBAI &amp; NAVI MUMBAI</span>
+                        {prefs.best[GEOHUNT_ID] > 0 && (
+                          <span className="gh-pill gh-pill-violet">
+                            Best {prefs.best[GEOHUNT_ID].toLocaleString()} / 25,000
+                          </span>
+                        )}
+                      </div>
+                      <h2>GeoHunt: Mumbai &amp; Navi Mumbai</h2>
+                      <p>
+                        Drop into 360° real Street View locations—railway stations,
+                        bazaars, flyovers, and neighbourhood lanes—and race the
+                        60-second clock across 5 rounds.
+                      </p>
+                      <div className="gh-featured-actions">
+                        <button
+                          className="gh-btn gh-btn-yellow"
+                          onClick={() => openGeoHunt("solo")}
+                        >
+                          <Icon name="pin" />
+                          Play GeoHunt
+                        </button>
+                        <button
+                          className="gh-btn gh-btn-mint"
+                          onClick={() => openGeoHunt("daily")}
+                        >
+                          <Icon name="globe" />
+                          Daily Mumbai
+                        </button>
+                        <button
+                          className="gh-btn"
+                          onClick={() => openGeoHunt("multiplayer")}
+                        >
+                          Multiplayer Room
+                        </button>
+                      </div>
+                    </div>
+                    <div className="gh-featured-panel">
+                      <div className="gh-featured-stat-grid">
+                        <div className="gh-featured-stat">
+                          <strong>100</strong>
+                          <span>Mumbai</span>
+                        </div>
+                        <div className="gh-featured-stat">
+                          <strong>100</strong>
+                          <span>Navi Mumbai</span>
+                        </div>
+                        <div className="gh-featured-stat">
+                          <strong>25,000</strong>
+                          <span>Max Score</span>
+                        </div>
+                      </div>
+                      <small style={{ color: "#25221f", letterSpacing: "0.4px" }}>
+                        5 Modes: Solo · Daily Mumbai · Private Rooms · Guess the
+                        Locality · Timed Blitz
+                      </small>
+                    </div>
+                  </section>
+                </>
               )}
               <div className="row flex items-center justify-between">
                 <h2>
@@ -552,7 +641,7 @@ function App() {
                   <Card
                     key={i}
                     i={i}
-                    onPlay={() => player.current.start(i)}
+                    onPlay={() => launchGame(i)}
                     onFav={() => favorite(i)}
                   />
                 ))}
@@ -571,6 +660,15 @@ function App() {
         </div>
       </main>
       <Player />
+      {geoHuntOpen && (
+        <GeoHuntGame
+          bestScore={prefs.best[GEOHUNT_ID] || 0}
+          initialMode={geoHuntConfig.mode}
+          initialRoomCode={geoHuntConfig.roomCode}
+          onSaveScore={saveGeoHuntBest}
+          onExit={() => setGeoHuntOpen(false)}
+        />
+      )}
       <dialog id="help" ref={help}>
         <h2>How to play</h2>
         <p>

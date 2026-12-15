@@ -4,5 +4,8 @@
   "type": "module",
   "scripts": {
     "start": "node with-sqlite.js server.js"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.4"
   }
 }
