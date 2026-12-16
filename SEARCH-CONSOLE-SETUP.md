@@ -8,9 +8,8 @@ PlayFree now includes [`frontend/src/seo/analytics.js`](file:///C:/Users/ojesh_h
 
 ### Environment Variables (Render Static Site)
 
-Existing tags preserved in `frontend/index.html`:
+Existing tag preserved in `frontend/index.html`:
 - Google Tag Manager (`GTM-PKQF8TJX`)
-- Microsoft Clarity (`zryhypo1wo`)
 
 Optional environment variables supported via `.env.example` / Render Static Site Environment settings:
 - `VITE_GA_MEASUREMENT_ID` — Optional GA4 Measurement ID (format `G-XXXXXXXXXX`). When set, `initAnalytics()` loads `gtag.js` with `anonymize_ip: true` and routes all events to GA4 + `dataLayer`.
