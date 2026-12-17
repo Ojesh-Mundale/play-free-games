@@ -1,6 +1,8 @@
 import React, { lazy, Suspense, useState } from "react";
+import { Heart, Maximize2, Play, Share2 } from "lucide-react";
 import { art } from "../art";
 import { CATEGORY_DEFINITIONS, GUIDES } from "../../../shared/gameSeoData.js";
+import Breadcrumbs from "../components/Breadcrumbs";
 
 const ShareCardModal = lazy(() => import("../components/ShareCardModal"));
 
@@ -27,29 +29,14 @@ export default function GameDetailView({
 
   return (
     <article className="pf-game-detail" aria-labelledby="game-detail-title">
-      <nav className="pf-breadcrumbs" aria-label="Breadcrumb">
-        <a
-          href="/"
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate("/");
-          }}
-        >
-          Home
-        </a>
-        <span aria-hidden="true">/</span>
-        <a
-          href={`/category/${game.categorySlug}`}
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate(`/category/${game.categorySlug}`);
-          }}
-        >
-          {game.categoryName}
-        </a>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{game.name}</span>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { name: "Home", path: "/" },
+          { name: game.categoryName, path: `/category/${game.categorySlug}` },
+          { name: game.name },
+        ]}
+        onNavigate={onNavigate}
+      />
 
       {challengeScore > 0 && (
         <div className="pf-challenge-banner" role="status">
@@ -85,30 +72,36 @@ export default function GameDetailView({
 
           <div className="pf-game-actions">
             <button type="button" className="cta pf-play-primary" onClick={() => onPlay(game.id)}>
-              ▶ Play {game.name} Now
+              <Play size={16} strokeWidth={2.5} aria-hidden="true" />
+              <span>Play Now</span>
             </button>
             <button
               type="button"
-              className="pf-action-btn"
+              className="pf-action-btn pf-icon-btn"
               onClick={() => onPlayFullscreen(game.id)}
-              title="Launch in fullscreen mode"
+              title="Fullscreen"
+              aria-label="Fullscreen"
             >
-              ⛶ Fullscreen
+              <Maximize2 size={18} strokeWidth={2.2} aria-hidden="true" />
             </button>
             <button
               type="button"
               className={`pf-action-btn ${isFavorite ? "is-faved" : ""}`}
               aria-pressed={isFavorite}
+              aria-label={isFavorite ? `Remove ${game.name} from favorites` : `Add ${game.name} to favorites`}
               onClick={() => onToggleFavorite(game.id)}
             >
-              {isFavorite ? "♥ Favorited" : "♡ Favorite"}
+              <Heart size={16} strokeWidth={2.2} fill={isFavorite ? "currentColor" : "none"} aria-hidden="true" />
+              <span>{isFavorite ? "Favorited" : "Favorite"}</span>
             </button>
             <button
               type="button"
               className="pf-action-btn is-mint"
+              aria-label={`Share ${game.name}`}
               onClick={() => setShareOpen(true)}
             >
-              ↗ Share / Challenge
+              <Share2 size={16} strokeWidth={2.2} aria-hidden="true" />
+              <span>Share</span>
             </button>
           </div>
         </div>

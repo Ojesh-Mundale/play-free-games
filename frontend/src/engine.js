@@ -3,7 +3,9 @@ import { startTutorial, stopTutorial } from "./tutorial";
 import { buildPhysicsGame } from "./games/physics";
 import { buildPuzzleGame } from "./games/puzzles";
 import { buildMusicStrategyGame } from "./games/musicStrategy";
+import { buildAdventureGame } from "./games/adventure";
 import { trackEvent } from "./seo/analytics";
+import { enterFullscreen, exitFullscreen, isFullscreenActive } from "./utils/fullscreen";
 let mod3dPromise = null;
 const load3D = () => (mod3dPromise ??= import("./games/games3d"));
 export function init(prefs, save, render, onExit) {
@@ -338,8 +340,20 @@ export function init(prefs, save, render, onExit) {
       ] || e.key.replace("Arrow", "")
     );
   }
+  async function toggleFullscreen() {
+    if (isFullscreenActive()) {
+      await exitFullscreen();
+    } else {
+      await enterFullscreen(dlg);
+    }
+  }
   window.addEventListener("keydown", (e) => {
     if (!dlg.open) return;
+    if (e.key.toLowerCase() == "f" && !e.repeat) {
+      e.preventDefault();
+      toggleFullscreen();
+      return;
+    }
     if (e.key.toLowerCase() == "p" && !e.repeat) {
       pause();
       return;
@@ -357,6 +371,9 @@ export function init(prefs, save, render, onExit) {
     if (mode == "play") pause();
   });
   dlg.onclose = () => {
+    if (isFullscreenActive()) {
+      exitFullscreen();
+    }
     stopTutorial();
     record();
     mode = "closed";
@@ -374,6 +391,7 @@ export function init(prefs, save, render, onExit) {
   el("back").onclick = () => dlg.close();
   el("pause").onclick = pause;
   el("reset").onclick = () => start(id, true);
+  if (el("fullscreen-btn")) el("fullscreen-btn").onclick = toggleFullscreen;
   async function build(i) {
     if (i >= 20) {
       const api = {
@@ -400,6 +418,7 @@ export function init(prefs, save, render, onExit) {
         white,
         ink,
         keys,
+        getKeys: () => keys,
         padMove,
         reducedMotion,
         add,
@@ -428,6 +447,7 @@ export function init(prefs, save, render, onExit) {
         return build3DGame(i, api);
       }
       return (
+        buildAdventureGame(api, i) ||
         buildPhysicsGame(i, api) ||
         buildPuzzleGame(i, api) ||
         buildMusicStrategyGame(i, api)

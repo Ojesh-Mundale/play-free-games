@@ -32,15 +32,25 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 7px 12px;
+  min-height: 40px;
+  width: auto;
+  padding: 0 12px;
   border-radius: 8px;
   border: 2px solid var(--edge);
   background: var(--white);
   color: var(--ink);
   font-weight: 700;
   font-size: 13px;
+  white-space: nowrap;
+  flex-shrink: 0;
   box-shadow: 2px 2px 0 var(--shadow);
   cursor: pointer;
+}
+.tp-btn.tp-icon-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
 }
 .tp-btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--shadow); }
 .tp-btn:active { transform: translate(2px, 2px); box-shadow: none; }

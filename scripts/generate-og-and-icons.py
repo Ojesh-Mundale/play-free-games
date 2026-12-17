@@ -40,6 +40,8 @@ GAME_ACCENTS = [
     "#C7F4D8", "#BFE8FF", "#FFE4A3", "#FFD6B8", "#D6C9FF", "#C4F0F7",
     "#FFD4EA", "#D8C8FF", "#BCE3FF", "#C5F2DC", "#FFF0B3", "#B9F0CC",
     "#FFD4B8", "#C8C2F8", "#BAE8D4", "#FFD8BE",
+    "#A8E6CF", "#B8F0C8", "#B5D8FF", "#C4F2CB", "#A6E4FF", "#FFD2B8", "#FFE3A3",
+    "#9EF0D0", "#FFB5A7", "#FFC98A",
 ]
 
 
@@ -171,7 +173,18 @@ def render_og_card(out_path, title, subtitle, badges, accent_color=MINT, footer_
     f_foot = load_font(BOLD_FONT_PATH, 20)
     draw.text((84, H - 88), footer_tag, fill=INK, font=f_foot)
 
-    img.save(out_path, format="PNG", optimize=True)
+    import io, time
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    data = buf.getvalue()
+    for attempt in range(4):
+        try:
+            Path(out_path).write_bytes(data)
+            break
+        except OSError:
+            if attempt == 3:
+                raise
+            time.sleep(0.15)
 
 
 def generate_icons():
@@ -196,7 +209,7 @@ def generate_icons():
     manifest = {
         "name": "PlayFree Games",
         "short_name": "PlayFree",
-        "description": "Play 58 free browser games instantly with no downloads or login required.",
+        "description": "Play 27 classic & adventure browser games instantly with no downloads or login required.",
         "start_url": "/",
         "display": "standalone",
         "background_color": "#f7f5f0",
@@ -231,13 +244,13 @@ def main():
     generate_icons()
 
     # Core pages
-    render_og_card(OG_DIR / "home.png", "Play Free Online Games", "58 instant browser games: solo, 2-player & multiplayer rooms.", ["58 FREE GAMES", "1P & 2P", "MULTIPLAYER"], YELLOW)
-    render_og_card(OG_DIR / "games.png", "All 58 Browser Games", "Browse arcade, action, puzzle, skill, strategy & party games.", ["ALL GAMES", "ZERO DOWNLOADS"], MINT)
-    render_og_card(OG_DIR / "single-player.png", "Single Player Games", "36 instant solo games including Dino Rush, 3D runners & logic puzzles.", ["36 SOLO GAMES", "OFFLINE READY"], MINT)
-    render_og_card(OG_DIR / "two-player.png", "2 Player Games Online", "12 head-to-head duels for same device or private 2P online rooms.", ["12 DUELS", "SAME DEVICE & 2P ROOM"], YELLOW)
-    render_og_card(OG_DIR / "multiplayer.png", "Online Multiplayer Rooms", "10 live party games for 2 to 12 friends with invite links & QR codes.", ["10 PARTY GAMES", "2-12 PLAYERS"], LAVENDER)
-    render_og_card(OG_DIR / "new-games.png", "New Games on PlayFree", "Explore Dino Rush, 12 2-player games, and 10 live multiplayer rooms.", ["23 NEW RELEASES", "INSTANT PLAY"], CORAL)
-    render_og_card(OG_DIR / "categories.png", "Browse Game Categories", "Arcade, Action, Puzzle, Skill, Strategy, Sports, Physics & Brain Games.", ["9 CATEGORIES", "58 GAMES"], SKY)
+    render_og_card(OG_DIR / "home.png", "Play Free Online Games", "47 instant browser games: 3D open worlds, stunts, arcade, fighting & multiplayer.", ["47 FREE GAMES", "3D OPEN WORLDS", "ONLINE & AI"], YELLOW)
+    render_og_card(OG_DIR / "games.png", "All 47 Browser Games", "Browse Desi Streets 3D, Outbreak City 3D, Stunt Arena 3D, Metro Surfer & Chess.", ["ALL GAMES", "ZERO DOWNLOADS"], MINT)
+    render_og_card(OG_DIR / "single-player.png", "Single Player Games", "28 solo hits: 3D worlds, Metro Surfer, Crossy Hop, Cube Beat, Moto Stunt X & more.", ["28 SOLO GAMES", "INSTANT PLAY"], MINT)
+    render_og_card(OG_DIR / "two-player.png", "2 Player Online & vs AI", "13 head-to-head duels online or vs AI Bot: Shadow Duel, Chess, Carrom & more.", ["13 DUELS", "ONLINE OR AI BOT"], YELLOW)
+    render_og_card(OG_DIR / "multiplayer.png", "Online Multiplayer Rooms", "6 live party games for 2 to 12 friends with invite links & QR codes.", ["6 PARTY GAMES", "2-12 PLAYERS"], LAVENDER)
+    render_og_card(OG_DIR / "new-games.png", "New Games on PlayFree", "Play Desi Streets 3D, Shadow Duel, Street Brawl, Hill Driver & Jungle Dash.", ["3D & FIGHTING", "INSTANT PLAY"], CORAL)
+    render_og_card(OG_DIR / "categories.png", "Browse Game Categories", "Arcade, Action, Puzzle, Skill, Strategy, Driving & Adventure, Sports & Physics.", ["9 CATEGORIES", "47 GAMES"], SKY)
     render_og_card(OG_DIR / "guides.png", "PlayFree Gaming Guides", "High-score strategies, game rules, and browser play walkthroughs.", ["GUIDES & TIPS", "PLAYFREE"], MINT)
 
     # Categories

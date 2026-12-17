@@ -32,15 +32,25 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 13px;
+  min-height: 40px;
+  width: auto;
+  padding: 0 13px;
   border-radius: 8px;
   border: 2px solid var(--edge);
   background: var(--white);
   color: var(--ink);
   font-weight: 700;
   font-size: 13px;
+  white-space: nowrap;
+  flex-shrink: 0;
   box-shadow: 2px 2px 0 var(--shadow);
   cursor: pointer;
+}
+.dr-btn.dr-icon-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
 }
 .dr-btn:hover {
   transform: translate(-1px, -1px);

@@ -1,4 +1,6 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Maximize2, Minimize2, RotateCcw, X } from "lucide-react";
+import { useFullscreen } from "../../../utils/fullscreen";
 import "./twoPlayer.css";
 
 const GAME_COMPONENTS = {
@@ -57,12 +59,7 @@ export default function Local2PShell({ game, onExit, onSwitchOnline }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onExit]);
 
-  const toggleFullscreen = () => {
-    const el = wrapRef.current;
-    if (!el) return;
-    if (!document.fullscreenElement) el.requestFullscreen?.().catch(() => {});
-    else document.exitFullscreen?.().catch(() => {});
-  };
+  const { isFullscreen, toggleFullscreen } = useFullscreen(wrapRef);
 
   const GameComp = GAME_COMPONENTS[game.slug];
 
@@ -70,8 +67,9 @@ export default function Local2PShell({ game, onExit, onSwitchOnline }) {
     <div ref={wrapRef} className="tp-overlay" role="dialog" aria-label={game.name}>
       <header className="tp-topbar">
         <div className="tp-group">
-          <button className="tp-btn" onClick={onExit}>
-            ✕ Exit
+          <button type="button" className="tp-btn" aria-label="Exit game" onClick={onExit}>
+            <X size={16} strokeWidth={2.4} aria-hidden="true" />
+            <span>Exit</span>
           </button>
           <strong style={{ fontSize: 18 }}>{game.name}</strong>
           <span className="tp-pill">2P Local · Offline</span>
@@ -82,18 +80,26 @@ export default function Local2PShell({ game, onExit, onSwitchOnline }) {
           <span className="tp-pill">Draws: {stats.draws}</span>
           <span className="tp-pill p2">P2 Wins: {stats.p2}</span>
           {onSwitchOnline && (
-            <button className="tp-btn tp-btn-mint" onClick={onSwitchOnline}>
-              Play Online (2P Room)
+            <button type="button" className="tp-btn tp-btn-mint" onClick={onSwitchOnline}>
+              Play Online
             </button>
           )}
           <button
+            type="button"
             className="tp-btn tp-btn-yellow"
             onClick={() => setMatchKey((k) => k + 1)}
           >
-            Rematch / Restart
+            <RotateCcw size={15} strokeWidth={2.2} aria-hidden="true" />
+            <span>Rematch</span>
           </button>
-          <button className="tp-btn" onClick={toggleFullscreen} title="Fullscreen">
-            ⛶
+          <button
+            type="button"
+            className="tp-btn tp-icon-btn"
+            onClick={toggleFullscreen}
+            title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+            aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+          >
+            {isFullscreen ? <Minimize2 size={18} strokeWidth={2.2} aria-hidden="true" /> : <Maximize2 size={18} strokeWidth={2.2} aria-hidden="true" />}
           </button>
         </div>
       </header>

@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
+import { Maximize2, Minimize2, Pause, RotateCcw, X } from "lucide-react";
+import { useFullscreen } from "../../utils/fullscreen";
 import {
   CANVAS_W,
   CANVAS_H,
@@ -914,12 +916,7 @@ export default function DinoRushGame({ bestScore = 0, onSaveScore, onExit }) {
     }
   };
 
-  const toggleFullscreen = () => {
-    const el = wrapRef.current;
-    if (!el) return;
-    if (!document.fullscreenElement) el.requestFullscreen?.().catch(() => {});
-    else document.exitFullscreen?.().catch(() => {});
-  };
+  const { isFullscreen, toggleFullscreen } = useFullscreen(wrapRef);
 
   const buyOrEquipSkin = (skin) => {
     if (saveData.unlockedSkins.includes(skin.id)) {
@@ -960,8 +957,9 @@ export default function DinoRushGame({ bestScore = 0, onSaveScore, onExit }) {
     <div ref={wrapRef} className="dr-overlay" role="dialog" aria-label="Dino Rush">
       <header className="dr-topbar">
         <div className="dr-row">
-          <button className="dr-btn" onClick={onExit}>
-            ✕ Exit
+          <button type="button" className="dr-btn dr-btn-coral" aria-label="Exit game" onClick={onExit}>
+            <X size={16} strokeWidth={2.4} aria-hidden="true" />
+            <span>Exit</span>
           </button>
           <strong style={{ fontSize: 18 }}>Dino Rush</strong>
           <span className="dr-pill">{hud.envName}</span>
@@ -983,15 +981,23 @@ export default function DinoRushGame({ bestScore = 0, onSaveScore, onExit }) {
           </span>
           <span className="dr-pill">Best {displayBest.toLocaleString()}</span>
           {phase === "playing" && (
-            <button className="dr-btn" onClick={() => setPhase("paused")}>
-              Pause
+            <button type="button" className="dr-btn" aria-label="Pause game" onClick={() => setPhase("paused")}>
+              <Pause size={15} strokeWidth={2.4} aria-hidden="true" />
+              <span>Pause</span>
             </button>
           )}
-          <button className="dr-btn" onClick={startRun} title="Restart (R)">
-            Restart
+          <button type="button" className="dr-btn dr-btn-mint" onClick={startRun} title="Restart (R)" aria-label="Restart game">
+            <RotateCcw size={15} strokeWidth={2.2} aria-hidden="true" />
+            <span>Restart</span>
           </button>
-          <button className="dr-btn" onClick={toggleFullscreen} title="Toggle Fullscreen">
-            ⛶
+          <button
+            type="button"
+            className="dr-btn dr-icon-btn"
+            onClick={toggleFullscreen}
+            title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+            aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+          >
+            {isFullscreen ? <Minimize2 size={18} strokeWidth={2.2} aria-hidden="true" /> : <Maximize2 size={18} strokeWidth={2.2} aria-hidden="true" />}
           </button>
         </div>
       </header>

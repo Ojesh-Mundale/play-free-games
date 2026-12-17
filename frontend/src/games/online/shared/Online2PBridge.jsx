@@ -5,12 +5,14 @@ const ChessGame = lazy(() => import("../../two-player/chess/ChessGame"));
 const ConnectFourGame = lazy(() => import("../../two-player/connect-four/ConnectFourGame"));
 const CheckersGame = lazy(() => import("../../two-player/checkers/CheckersGame"));
 const DotsAndBoxesGame = lazy(() => import("../../two-player/dots-and-boxes/DotsAndBoxesGame"));
+const ShadowDuelGame = lazy(() => import("../../two-player/shadow-duel/ShadowDuelGame"));
+const StreetBrawlGame = lazy(() => import("../../two-player/street-brawl/StreetBrawlGame"));
 
 const GOLF_WALL = { x: 295, y: 95, w: 26, h: 165 };
 
 // Online synchronized realtime/physics 2P arena for Air Hockey, Table Tennis,
 // Tug of War, Reaction Duel, Carrom, Mini Golf, Finger Football, and Table Curling.
-function OnlineRealtime2PArena({ slug, myRole, gameState, onAction }) {
+export function OnlineRealtime2PArena({ slug, myRole, gameState, onAction, aiMode = false }) {
   const cvRef = useRef(null);
   const sharedRef = useRef(gameState?.sharedState || null);
   sharedRef.current = gameState?.sharedState || null;
@@ -20,11 +22,16 @@ function OnlineRealtime2PArena({ slug, myRole, gameState, onAction }) {
   const keysRef = useRef({});
   const pointerPtRef = useRef(null);
   const lastP2EmitRef = useRef(0);
+  const aiTurnTimerRef = useRef(0);
+  const aiReactAtRef = useRef(0);
   const [curlAim, setCurlAim] = useState({ angle: 0, power: 65, curl: 0 });
   const [carromX, setCarromX] = useState(240);
   const dragRef = useRef({ active: false, x: 0, y: 0, target: null });
 
-  const sendState = (st) => onAction({ type: "syncState", state: st });
+  const sendState = (st) => {
+    sharedRef.current = st;
+    onAction({ type: "syncState", state: st });
+  };
   const sendP2 = (action) => onAction({ type: "p2Action", action });
   const finish = (winner) => onAction({ type: "finishMatch", winner });
 
@@ -228,6 +235,12 @@ function OnlineRealtime2PArena({ slug, myRole, gameState, onAction }) {
         }
         s.p1.x = Math.max(30, Math.min(290, s.p1.x));
         s.p1.y = Math.max(30, Math.min(330, s.p1.y));
+        if (aiMode) {
+          const targetX = s.puck.x > 310 ? Math.max(365, Math.min(590, s.puck.x + 24)) : 540;
+          const targetY = Math.max(40, Math.min(320, s.puck.y));
+          s.p2.x += Math.max(-7.5, Math.min(7.5, targetX - s.p2.x));
+          s.p2.y += Math.max(-8.5, Math.min(8.5, targetY - s.p2.y));
+        }
         s.puck.x += s.puck.vx * dt;
         s.puck.y += s.puck.vy * dt;
         if (s.puck.y < 18) { s.puck.y = 18; s.puck.vy = Math.abs(s.puck.vy) * 0.96; }
@@ -256,6 +269,11 @@ function OnlineRealtime2PArena({ slug, myRole, gameState, onAction }) {
         if (k.s || k.arrowdown) s.p1Y += 9;
         if (pointerPtRef.current) s.p1Y = pointerPtRef.current.y;
         s.p1Y = Math.max(45, Math.min(315, s.p1Y));
+        if (aiMode) {
+          const aimY = s.ball.vx > 0 ? s.ball.y : 180;
+          s.p2Y += Math.max(-7.5, Math.min(7.5, aimY - s.p2Y));
+          s.p2Y = Math.max(45, Math.min(315, s.p2Y));
+        }
         s.ball.x += s.ball.vx * dt;
         s.ball.y += s.ball.vy * dt;
         if (s.ball.y < 14) { s.ball.y = 14; s.ball.vy = Math.abs(s.ball.vy); }
@@ -272,6 +290,10 @@ function OnlineRealtime2PArena({ slug, myRole, gameState, onAction }) {
         if (s.ball.x > 640) { s.s1 += 1; s.ball = { x: 320, y: 180, vx: -300, vy: 115 }; if (s.s1 >= 7) return finish(1); }
         sendState({ ...s });
       } else if (slug === "tug-of-war") {
+        if (aiMode && s.s2 >= 16 && Math.random() < 0.24) {
+          s.vel += s.s2 > 35 ? 10 : 5;
+          s.s2 = Math.max(0, s.s2 - 12);
+        }
         s.pos += s.vel * 0.35;
         s.vel *= 0.86;
         s.s1 = Math.min(100, s.s1 + 1.1);
@@ -283,7 +305,47 @@ function OnlineRealtime2PArena({ slug, myRole, gameState, onAction }) {
         if (s.phase === "waiting" && Date.now() >= s.goAt) {
           s.phase = "go";
           s.msg = "TAP NOW!";
+          aiReactAtRef.current = Date.now() + 260 + Math.random() * 190;
           sendState({ ...s });
+        } else if (aiMode && s.phase === "go" && Date.now() >= aiReactAtRef.current) {
+          handleReactionTap(2, s);
+        }
+      } else if (aiMode && s.turn === 2 && !s.moving) {
+        aiTurnTimerRef.current += dt;
+        if (aiTurnTimerRef.current >= 0.55) {
+          aiTurnTimerRef.current = 0;
+          if (slug === "carrom") {
+            const target = s.coins.find((c) => c.kind === "b") || s.coins[0];
+            if (target) {
+              s.striker.x = Math.max(100, Math.min(380, target.x + (Math.random() - 0.5) * 40));
+              const dx = target.x - s.striker.x;
+              const dy = target.y - s.striker.y;
+              const d = Math.max(1, Math.hypot(dx, dy));
+              s.striker.vx = (dx / d) * 520;
+              s.striker.vy = (dy / d) * 520;
+              s.moving = true;
+            }
+          } else if (slug === "mini-golf") {
+            const dx = s.hole.x - s.b2.x;
+            const dy = s.hole.y - s.b2.y;
+            const d = Math.max(1, Math.hypot(dx, dy));
+            const pwr = Math.min(460, d * 1.6);
+            s.b2.vx = (dx / d) * pwr;
+            s.b2.vy = (dy / d) * pwr + (s.b2.x < 300 ? (s.b2.y < 180 ? -95 : 95) : 0);
+            s.b2.strokes += 1;
+            s.moving = true;
+          } else if (slug === "finger-football") {
+            const redDiscs = s.discs.filter((d) => d.team === 2);
+            const chosen = redDiscs.sort((a, b) => Math.hypot(a.x - s.ball.x, a.y - s.ball.y) - Math.hypot(b.x - s.ball.x, b.y - s.ball.y))[0];
+            if (chosen) {
+              const dx = s.ball.x - chosen.x;
+              const dy = s.ball.y - chosen.y;
+              const d = Math.max(1, Math.hypot(dx, dy));
+              chosen.vx = (dx / d) * 520;
+              chosen.vy = (dy / d) * 520;
+              s.moving = true;
+            }
+          }
         }
       } else if (s.moving) {
         if (slug === "carrom") {
@@ -699,6 +761,24 @@ export default function Online2PBridge({ slug, gameState, onAction }) {
           <CheckersGame onlineRole={myRole} syncedState={syncedState} onSyncState={onSyncState} onMatchEnd={onMatchEnd} onRematch={() => {}} />
         ) : slug === "dots-and-boxes" ? (
           <DotsAndBoxesGame onlineRole={myRole} syncedState={syncedState} onSyncState={onSyncState} onMatchEnd={onMatchEnd} onRematch={() => {}} />
+        ) : slug === "shadow-duel" ? (
+          <ShadowDuelGame
+            onlineRole={myRole}
+            syncedState={syncedState}
+            lastP2Action={gameState?.lastP2Action}
+            onSyncState={onSyncState}
+            onP2Action={(act) => onAction({ type: "p2Action", action: act })}
+            onMatchEnd={onMatchEnd}
+          />
+        ) : slug === "street-brawl" ? (
+          <StreetBrawlGame
+            onlineRole={myRole}
+            syncedState={syncedState}
+            lastP2Action={gameState?.lastP2Action}
+            onSyncState={onSyncState}
+            onP2Action={(act) => onAction({ type: "p2Action", action: act })}
+            onMatchEnd={onMatchEnd}
+          />
         ) : (
           <OnlineRealtime2PArena slug={slug} myRole={myRole} gameState={gameState} onAction={onAction} />
         )}

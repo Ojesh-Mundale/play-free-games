@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { X } from "lucide-react";
 import { SITE_URL } from "../../../shared/gameSeoData.js";
 import { generateQrMatrix } from "../games/online/shared/qrSvg";
 import { trackEvent } from "../seo/analytics";
@@ -119,8 +120,8 @@ export default function ShareCardModal({ game, bestScore = 0, onClose }) {
       <div className="pf-share-modal">
         <div className="pf-share-head">
           <h3>Share &amp; Challenge Friends</h3>
-          <button className="pf-btn-sm" onClick={onClose} aria-label="Close share dialog">
-            ✕
+          <button type="button" className="pf-btn-sm pf-icon-btn" onClick={onClose} aria-label="Close share dialog">
+            <X size={16} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </div>
 

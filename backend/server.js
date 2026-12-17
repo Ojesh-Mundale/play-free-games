@@ -177,6 +177,19 @@ export const io = new SocketIOServer(server, {
 });
 attachMultiplayer(io);
 
+const siteVisitors = new Set();
+io.on("connection", (socket) => {
+  socket.on("presence:join", () => {
+    siteVisitors.add(socket.id);
+    io.emit("presence:count", siteVisitors.size);
+  });
+  socket.on("disconnect", () => {
+    if (siteVisitors.delete(socket.id)) {
+      io.emit("presence:count", siteVisitors.size);
+    }
+  });
+});
+
 server.on("close", () => {
   try {
     if (db.isOpen) db.close();

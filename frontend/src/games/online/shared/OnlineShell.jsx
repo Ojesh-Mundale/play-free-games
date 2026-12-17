@@ -1,8 +1,10 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { io } from "socket.io-client";
+import { Maximize2, Minimize2, X } from "lucide-react";
 import { AVATARS, AvatarIcon } from "./avatars";
 import { generateQrMatrix } from "./qrSvg";
 import { trackEvent } from "../../../seo/analytics";
+import { useFullscreen } from "../../../utils/fullscreen";
 import "./online.css";
 
 const ONLINE_GAMES = {
@@ -19,6 +21,7 @@ const ONLINE_GAMES = {
 };
 
 const Online2PBridge = lazy(() => import("./Online2PBridge"));
+const Ai2PBridge = lazy(() => import("./Ai2PBridge"));
 
 const EMOJIS = ["🔥", "👏", "😂", "😮", "🎉", "❤️", "⚡", "👑"];
 
@@ -35,9 +38,12 @@ function getSessionId() {
   }
 }
 
-export default function OnlineShell({ game, initialRoomCode = "", onExit, onSwitchLocal }) {
+export default function OnlineShell({ game, initialRoomCode = "", onExit }) {
+  const wrapRef = useRef(null);
   const socketRef = useRef(null);
   const sessionId = useMemo(() => getSessionId(), []);
+  const { isFullscreen, toggleFullscreen } = useFullscreen(wrapRef);
+  const [aiSession, setAiSession] = useState(false);
   const [connStatus, setConnStatus] = useState("connecting"); // connecting | connected | error
   const [nickname, setNickname] = useState(() => {
     try { return localStorage.getItem("playfree_mp_nick") || "Player"; } catch { return "Player"; }
@@ -205,33 +211,50 @@ export default function OnlineShell({ game, initialRoomCode = "", onExit, onSwit
   const OnlineComp = ONLINE_GAMES[game.slug];
 
   return (
-    <div className="on-overlay" role="dialog" aria-label={`${game.name} Online`}>
+    <div ref={wrapRef} className="on-overlay" role="dialog" aria-label={`${game.name} Online`}>
       <header className="on-topbar">
         <div className="on-row">
           <button
-            className="on-btn"
+            type="button"
+            className="on-btn on-btn-coral"
+            aria-label="Exit game"
             onClick={() => {
               socketRef.current?.emit("room:leave");
               onExit();
             }}
           >
-            ✕ Exit
+            <X size={16} strokeWidth={2.4} aria-hidden="true" />
+            <span>Exit</span>
           </button>
           <strong style={{ fontSize: 18 }}>{game.name}</strong>
           <span className="on-pill" style={{ background: "#d4c0ff" }}>
-            {game.playMode === "local2p" ? "2P Online Room" : game.playerLabel}
+            {game.playMode === "local2p" ? "2P Online" : game.playerLabel}
           </span>
           {room && <span className="on-pill" style={{ background: "#ffda57" }}>Room: {room.code}</span>}
         </div>
 
         <div className="on-row">
-          {game.playMode === "local2p" && onSwitchLocal && !room && (
-            <button className="on-btn on-btn-mint" onClick={onSwitchLocal}>
-              Switch to Offline Same-Device
+          <button
+            type="button"
+            className="on-btn on-icon-btn"
+            onClick={toggleFullscreen}
+            title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+            aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+          >
+            {isFullscreen ? <Minimize2 size={18} strokeWidth={2.2} aria-hidden="true" /> : <Maximize2 size={18} strokeWidth={2.2} aria-hidden="true" />}
+          </button>
+          {aiSession && (
+            <button
+              type="button"
+              className="on-btn on-btn-mint"
+              onClick={() => setAiSession(false)}
+            >
+              Play Online Instead
             </button>
           )}
           {room && (
             <button
+              type="button"
               className="on-btn on-btn-coral"
               onClick={() => {
                 socketRef.current?.emit("room:leave");
@@ -247,23 +270,32 @@ export default function OnlineShell({ game, initialRoomCode = "", onExit, onSwit
       </header>
 
       <div className="on-body">
-        {connStatus !== "connected" ? (
+        {aiSession ? (
+          <Suspense fallback={<div className="on-card">Loading {game.name} vs AI...</div>}>
+            <Ai2PBridge slug={game.slug} />
+          </Suspense>
+        ) : connStatus !== "connected" ? (
           <div className="on-card" style={{ textAlign: "center", padding: "36px 20px" }}>
             <div className="on-spinner" />
             <h2 style={{ justifyContent: "center", margin: "0 0 8px" }}>
-              Connecting to PlayFree Multiplayer...
+              Connecting Online...
             </h2>
-            <p style={{ margin: "0 auto", maxWidth: 420 }}>
-              Waking up the multiplayer server if it was sleeping. This only happens when joining online rooms—single-player and local 2-player games always start instantly!
+            <p style={{ margin: "0 auto 16px", maxWidth: 420 }}>
+              Setting up your online room connection. This takes just a moment.
             </p>
+            {game.playMode === "local2p" && (
+              <button className="on-btn on-btn-yellow" onClick={() => setAiSession(true)}>
+                🤖 Play vs AI Bot Right Now
+              </button>
+            )}
           </div>
         ) : !room ? (
           <div className="on-card">
-            <h2 style={{ marginTop: 0 }}>Join or Host {game.name}</h2>
+            <h2 style={{ marginTop: 0 }}>Play {game.name}</h2>
             <div className="on-grid-2">
               <div>
                 <label style={{ display: "block", fontWeight: 700, marginBottom: 6 }}>
-                  Nickname (no account needed)
+                  Your Name
                 </label>
                 <input
                   className="on-input"
@@ -271,7 +303,7 @@ export default function OnlineShell({ game, initialRoomCode = "", onExit, onSwit
                   maxLength={16}
                   onChange={(e) => setNickname(e.target.value)}
                 />
-                <div style={{ fontWeight: 700, margin: "12px 0 6px" }}>Choose Avatar</div>
+                <div style={{ fontWeight: 700, margin: "12px 0 6px" }}>Pick Avatar</div>
                 <div className="on-avatar-grid">
                   {AVATARS.map((av) => (
                     <button
@@ -287,23 +319,28 @@ export default function OnlineShell({ game, initialRoomCode = "", onExit, onSwit
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 10, justifyContent: "center" }}>
-                <button className="on-btn on-btn-yellow" style={{ padding: 13 }} onClick={() => createRoom(false)}>
-                  Create Private Room
-                </button>
+                {game.playMode === "local2p" && (
+                  <button className="on-btn on-btn-yellow" style={{ padding: 13 }} onClick={() => setAiSession(true)}>
+                    🤖 Play vs AI Bot (Solo)
+                  </button>
+                )}
                 <button className="on-btn on-btn-mint" style={{ padding: 13 }} onClick={quickMatch}>
-                  Public Matchmaking (Quick Match)
+                  ⚡ Quick Match (Play Online)
+                </button>
+                <button className="on-btn on-btn-yellow" style={{ padding: 13 }} onClick={() => createRoom(false)}>
+                  Create Private Room (Invite Friend)
                 </button>
                 <form onSubmit={joinRoom} className="on-row" style={{ marginTop: 6 }}>
                   <input
                     className="on-input"
                     style={{ flex: 1, textTransform: "uppercase", letterSpacing: 2 }}
-                    placeholder="6-CHAR CODE"
+                    placeholder="ROOM CODE"
                     maxLength={6}
                     value={joinCode}
                     onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                   />
                   <button className="on-btn on-btn-violet" type="submit" disabled={joinCode.trim().length < 4}>
-                    Join Code
+                    Join Room
                   </button>
                 </form>
                 {errorMsg && <p style={{ color: "#ef4444", fontWeight: 700, margin: 0 }}>{errorMsg}</p>}

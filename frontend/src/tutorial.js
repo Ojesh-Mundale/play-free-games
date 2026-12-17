@@ -500,6 +500,78 @@ export function startTutorial(canvas, id, reducedMotion = false) {
       }
       badge("TAP TILES TO CONNECT", p > 0.42 && p < 0.56);
     }
+    // 58: Hill Driver
+    else if (id === 58) {
+      box(0, 0, W, 94, "#8ad6f8", 4);
+      line(0, 76, 80, 68, "#3e8b47", 10);
+      line(80, 68, 160, 82, "#3e8b47", 10);
+      line(160, 82, 240, 62, "#3e8b47", 10);
+      const cx = 42 + p * 140;
+      const cy = 58 + Math.sin(p * 4) * 5;
+      box(cx - 18, cy - 8, 36, 12, red, 4);
+      dot(cx - 10, cy + 5, 5, ink);
+      dot(cx + 10, cy + 5, 5, ink);
+      dot(195, 58, 6, yellow);
+      badge("GAS / BRAKE · GRAB FUEL", p > 0.25);
+    }
+    // 59: Jungle Dash
+    else if (id === 59) {
+      box(64, 10, 112, 84, "#c89f68", 4);
+      line(101, 10, 101, 94, "#fff5d655", 1.5);
+      line(139, 10, 139, 94, "#fff5d655", 1.5);
+      const laneX = p < 0.4 ? 120 : 158;
+      box(106, 20 + p * 54, 28, 14, "#5c4d42", 3);
+      dot(laneX, 74, 8, blue);
+      badge("LANES · JUMP · SLIDE", p > 0.35 && p < 0.55);
+    }
+    // 60: City Driver
+    else if (id === 60) {
+      box(58, 10, 124, 84, "#4b5563", 4);
+      line(99, 10, 99, 94, "#ffffff88", 1.5);
+      line(141, 10, 141, 94, "#ffffff88", 1.5);
+      box(72, 18 + p * 52, 16, 24, blue, 4);
+      const carX = p < 0.4 ? 72 : 112;
+      box(carX, 62, 16, 24, red, 4);
+      badge("STEER LANES · AVOID TRAFFIC", p > 0.35);
+    }
+    // 61: Snake
+    else if (id === 61) {
+      box(48, 12, 144, 80, "#1f2544", 6);
+      const sx = 66 + p * 95;
+      box(sx - 24, 46, 32, 10, mint, 4);
+      dot(172, 51, 5, red);
+      badge("ARROWS / SWIPE TO EAT");
+    }
+    // 62: Flappy Dash
+    else if (id === 62) {
+      box(0, 0, W, 94, "#7dd3fc", 4);
+      box(156, 0, 22, 34, "#22c55e", 2);
+      box(156, 62, 22, 32, "#22c55e", 2);
+      const by = 48 - Math.sin(p * Math.PI * 3) * 14;
+      dot(84, by, 9, yellow);
+      badge("TAP / SPACE TO FLAP", p > 0.2 && p < 0.4);
+    }
+    // 63: Brick Breaker
+    else if (id === 63) {
+      box(52, 18, 36, 10, red, 3);
+      box(94, 18, 36, 10, yellow, 3);
+      box(136, 18, 36, 10, blue, 3);
+      const px = 86 + Math.sin(p * Math.PI * 2) * 34;
+      box(px, 80, 44, 8, white, 4);
+      dot(110 + Math.sin(p * 6) * 25, 52 - Math.abs(Math.sin(p * Math.PI * 2)) * 20, 5, yellow);
+      badge("MOVE PADDLE · BREAK BRICKS");
+    }
+    // 64: 2048
+    else if (id === 64) {
+      box(76, 12, 88, 82, "#bbada0", 6);
+      box(84, 20, 32, 30, "#eee4da", 4);
+      txt("4", 100, 35, "#776e65", 11);
+      box(124, 20, 32, 30, "#f2b179", 4);
+      txt("8", 140, 35, white, 11);
+      box(124, 56, 32, 30, yellow, 4);
+      txt("16", 140, 71, ink, 10);
+      badge("SLIDE & MERGE NUMBERS");
+    }
     // 34: Tidepool Forge
     else {
       ctx.beginPath();

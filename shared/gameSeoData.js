@@ -1,4 +1,9 @@
-import { GAME_CATALOG, CATEGORIES } from "./gameCatalog.js";
+import {
+  GAME_CATALOG,
+  AVAILABLE_GAMES,
+  AVAILABLE_GAME_SLUGS,
+  CATEGORIES,
+} from "./gameCatalog.js";
 import { GAME_SEO_ENTRIES } from "./gameSeoEntries.js";
 
 export const SITE_URL = "https://play-free.games";
@@ -10,38 +15,34 @@ export const DEFAULT_OG_IMAGE = "/og/home.png";
 
 export const HOME_SEO = {
   path: "/",
-  seoTitle: "Play Free Games Online – No Downloads | PlayFree",
+  seoTitle: "Play Free Online Games – No Downloads | PlayFree",
   metaDescription:
-    "Play 58 free browser games instantly on PlayFree. Enjoy Dino Rush, Chess, Carrom, puzzle, arcade, 2-player, and online multiplayer party games with no downloads or login.",
+    "Play 47 classic, 3D open-world & arcade browser games instantly on PlayFree: Desi Streets 3D, Outbreak City 3D, Stunt Arena 3D, Metro Surfer, Crossy Hop, Cube Beat & Chess.",
   h1: "Play Free Online Games",
   subtitle:
-    "Discover free browser games you can play instantly on your phone or computer. No downloads or registration required.",
+    "Jump straight into 3D open-world exploration, stunt driving, famous solo arcade hits, fighting duels, and 2-player online or vs AI games.",
   primaryKeyword: "free online games",
   secondaryKeywords: [
+    "desi streets 3d",
     "play free games",
     "browser games no download",
-    "games without login",
     "2 player games online",
     "multiplayer browser games",
   ],
   ogImage: "/og/home.png",
-  lastmod: "2026-12-15",
+  lastmod: "2026-12-17",
   faqs: [
     {
       q: "Do I need to download anything or create an account to play on PlayFree?",
-      a: "No. All 58 games on PlayFree run directly inside your mobile or desktop web browser with zero downloads, zero app installations, and zero account sign-ups.",
+      a: "No. All 47 games on PlayFree run directly inside your mobile or desktop web browser with zero downloads and zero account sign-ups.",
     },
     {
-      q: "Can I play two-player and multiplayer games with friends on PlayFree?",
-      a: "Yes. PlayFree includes 12 two-player games you can play either on the same device or in private 2P online rooms, plus 10 online multiplayer party games supporting 2 to 12 players via 6-character room codes, shareable links, and QR codes.",
+      q: "Can I play 2-player games online with friends or solo against an AI Bot?",
+      a: "Yes. Every 2-player game lets you choose Play Online with Friends (Quick Match or room code) or Play vs AI Bot anytime.",
     },
     {
-      q: "Do single-player games work on Chromebooks, low-end laptops, and phones?",
-      a: "Yes. Every game is built with lightweight HTML5 canvas and responsive touch/keyboard controls, and single-player plus local 2-player games start immediately without waiting on any backend server.",
-    },
-    {
-      q: "How are my high scores and favorites saved without an account?",
-      a: "PlayFree stores your favorites, recently played list, and personal best scores locally in your browser and optionally syncs them to an anonymous browser key when connected.",
+      q: "What is Desi Streets 3D?",
+      a: "Desi Streets 3D is PlayFree's original 3D cartoon Indian open-world adventure powered by Three.js and Rapier physics with 9 drivable vehicles, day/night cycles, weather, and free roam.",
     },
   ],
 };
@@ -50,121 +51,109 @@ export const MODE_PAGES = [
   {
     path: "/games",
     navName: "All Games",
-    seoTitle: "All 58 Free Online Browser Games – Instant Play | PlayFree",
+    seoTitle: "All 47 Free Online Browser Games – Instant Play | PlayFree",
     metaDescription:
-      "Browse all 58 free HTML5 browser games on PlayFree. Filter single-player arcade, 2-player board & sports duels, and 2–12 player online rooms—zero downloads.",
+      "Browse all 47 renowned browser games on PlayFree: Desi Streets 3D, Outbreak City 3D, Stunt Arena 3D, Metro Surfer, Crossy Hop, Cube Beat, Shadow Duel & Chess.",
     h1: "All Free Browser Games",
     intro:
-      "Explore the complete PlayFree library of 58 instant-play HTML5 games. Every title launches straight in your browser across desktop, Chromebook, and mobile devices without downloads or registration.",
+      "Play 47 well-known, easy-to-understand browser games across 3D open-world adventures, stunt driving, famous solo classics, fighting duels, 2-player online/AI matches, and multiplayer rooms.",
     primaryKeyword: "free browser games",
     secondaryKeywords: ["all free online games", "no download games", "instant play games"],
     ogImage: "/og/games.png",
-    lastmod: "2026-12-15",
+    lastmod: "2026-12-17",
     filter: () => true,
     faqs: [
       {
         q: "How many games are available on PlayFree?",
-        a: "PlayFree currently hosts 58 playable games: 36 single-player games, 12 two-player games (local and online), and 10 online multiplayer party games.",
+        a: "PlayFree features 47 curated 3D, fighting, arcade, and board games: 28 single-player games, 13 two-player online/AI games, and 6 online multiplayer party games.",
       },
       {
-        q: "Are all 58 games completely free?",
-        a: "Yes, every game is 100% free to play with no paywalls or subscriptions.",
+        q: "Can I play in full screen?",
+        a: "Yes, every game has a Big Screen / Fullscreen button for distraction-free play.",
       },
     ],
   },
   {
     path: "/single-player",
     navName: "Single Player",
-    seoTitle: "Free Single Player Browser Games – Play Instantly | PlayFree",
+    seoTitle: "Free Single Player Browser Games – 3D Worlds & Classics | PlayFree",
     metaDescription:
-      "Play 36 free single-player browser games with no login. Try Dino Rush, 3D rooftop & marble games, logic puzzles, and quick 1-minute arcade runs.",
-    h1: "Single Player Browser Games",
+      "Play 28 renowned single-player games online: Desi Streets 3D, Outbreak City 3D, Stunt Arena 3D, Horizon Cruise 3D, Metro Surfer, Crossy Hop, Cube Beat, Moto Stunt X & 2048.",
+    h1: "Single Player Games",
     intro:
-      "Jump straight into 36 solo browser games crafted for quick breaks, high-score chases, and offline-friendly play. From Dino Rush's 10 biomes and 3D challenges like Rooftop Courier to brain-teasing logic puzzles like Alibi Matrix, every solo title loads locally without waiting on any server.",
+      "Jump straight into 28 iconic solo games—including Desi Streets 3D, Outbreak City 3D, Stunt Arena 3D, Horizon Cruise 3D, Wild Fox 3D, Neon Slope 3D, Metro Surfer, Crossy Hop, Cube Beat, Jetpack Dash, Moto Stunt X, Bridge Mad, Trap Devil, Swing Hook, Rope Candy, Jungle Mart, Element Mix, Cookie Factory, and classics.",
     primaryKeyword: "single player browser games",
-    secondaryKeywords: ["free solo games online", "games to play when bored", "lightweight browser games"],
+    secondaryKeywords: ["desi streets 3d", "hill driver online", "jungle dash online", "city driver online"],
     ogImage: "/og/single-player.png",
-    lastmod: "2026-12-15",
+    lastmod: "2026-12-17",
     filter: (g) => g.playMode === "single",
     faqs: [
       {
-        q: "Do single-player games work if the multiplayer server is offline?",
-        a: "Yes. Single-player games load directly from static browser assets and never wait on backend availability.",
-      },
-      {
-        q: "Which single-player games work well on low-end laptops?",
-        a: "All 36 single-player games run smoothly on standard laptops and Chromebooks, and the 3D WebGL titles even include automatic 2D fallbacks.",
+        q: "Which adventure and driving games are included?",
+        a: "Play Desi Streets 3D, Dino Rush, Hill Driver, City Driver, Jungle Dash, and Car Parking right in your browser.",
       },
     ],
   },
   {
     path: "/two-player",
-    navName: "2 Player",
-    seoTitle: "2 Player Games Online & Same Device – Free | PlayFree",
+    navName: "2 Player Online",
+    seoTitle: "2 Player Games Online & vs AI Bot – Free | PlayFree",
     metaDescription:
-      "Play 12 free 2 player games on one computer, same phone, or online in private 2P rooms. Includes Chess, Carrom, Air Hockey, Table Tennis, Mini Golf & Checkers.",
-    h1: "2 Player Games – Same Device & Online",
+      "Play 13 classic 2-player games online with friends or vs AI Bot: Shadow Duel, Street Brawl, Chess, Checkers, Connect Four, Carrom, Air Hockey, Table Tennis & Mini Golf.",
+    h1: "2 Player Online & vs AI Games",
     intro:
-      "Challenge a friend side-by-side on one keyboard or touchscreen—or switch any match to a private 2-Player Online Room with one click. Play full-rules Chess, Carrom, Air Hockey, Table Tennis, Connect Four, Checkers, Dots and Boxes, Mini Golf, Finger Football, Tug of War, Reaction Duel, and Table Curling.",
+      "Challenge a friend online or play immediately against a smart AI Bot in 13 classics: Shadow Duel, Street Brawl, Chess, Checkers, Connect Four, Dots and Boxes, Carrom, Air Hockey, Table Tennis, Mini Golf, Finger Football, Tug of War, and Reaction Duel.",
     primaryKeyword: "2 player games online",
-    secondaryKeywords: ["two player games same device", "2 player games same keyboard", "2 player games one phone", "games for couples"],
+    secondaryKeywords: ["2 player online rooms", "2 player vs ai", "shadow duel online", "chess online free"],
     ogImage: "/og/two-player.png",
-    lastmod: "2026-12-15",
+    lastmod: "2026-12-17",
     filter: (g) => g.playMode === "local2p",
     faqs: [
       {
-        q: "Can two people play on the exact same phone or laptop?",
-        a: "Yes. All 12 two-player games support same-device play using split keyboard keys (WASD + Arrows), turn-based taps, or multi-touch controls.",
-      },
-      {
-        q: "Can we also play these 2-player games from different devices?",
-        a: "Yes. Inside every 2-player game, click Play Online (2P Room) to share a 6-character code, invite link, or QR code.",
+        q: "Can I play 2-player games online with a friend or solo against an AI bot?",
+        a: "Yes! Every 2-player game lets you pick Play Online (Quick Match / Private Room) or Play vs AI Bot.",
       },
     ],
   },
   {
     path: "/multiplayer",
-    navName: "Online Multiplayer",
+    navName: "Multiplayer",
     seoTitle: "Online Multiplayer Browser Games With Friends – Free | PlayFree",
     metaDescription:
-      "Play 10 free online multiplayer party games with room codes and invite links. Enjoy Draw & Guess, Secret Imposter, Typing Battle, Word Chain, and Brain Battle.",
-    h1: "Online Multiplayer Games With Friends",
+      "Play 6 free online multiplayer party games with room codes and Quick Match: Draw & Guess, Word Chain, Memory Battle, Typing Battle, Brain Battle & Mini Golf Online.",
+    h1: "Online Multiplayer Games",
     intro:
-      "Host instant private party rooms or jump into public matchmaking for 2 to 12 players—no accounts or downloads needed. Create a room in seconds, share your 6-character code or QR invite, and play Draw & Guess, Secret Imposter, Typing Battle, Word Chain, Territory Capture, and more in real time.",
+      "Host private rooms or join Quick Match for 2 to 12 players in Draw & Guess, Word Chain, Memory Battle, Typing Battle, Brain Battle, and Mini Golf Online.",
     primaryKeyword: "online multiplayer games with friends",
-    secondaryKeywords: ["online party games", "multiplayer games without login", "private room games", "games with room codes"],
+    secondaryKeywords: ["online party games", "multiplayer games without login", "private room games"],
     ogImage: "/og/multiplayer.png",
-    lastmod: "2026-12-15",
+    lastmod: "2026-12-17",
     filter: (g) => g.playMode === "online",
     faqs: [
       {
-        q: "How do I invite friends to a multiplayer game on PlayFree?",
-        a: "Open any multiplayer game, click Create Private Room, and share the generated invite link, 6-character room code, or QR code.",
-      },
-      {
-        q: "How many players can join an online party room?",
-        a: "Room capacities range from 2 players (Blind Builder) up to 12 players (Draw & Guess and Secret Imposter).",
+        q: "How do I invite friends to a multiplayer game?",
+        a: "Open any multiplayer game, click Create Private Room, and share the invite link, 6-character room code, or QR code.",
       },
     ],
   },
   {
     path: "/new-games",
     navName: "New Games",
-    seoTitle: "New Free Browser Games – Latest Releases | PlayFree",
+    seoTitle: "New Free Browser Games – Adventure & Arcade | PlayFree",
     metaDescription:
-      "Discover the 23 newest free games on PlayFree, featuring Dino Rush, 12 online & local 2-player duels, and 10 live multiplayer party games.",
-    h1: "New Free Games on PlayFree",
+      "Play the newest games on PlayFree: Hill Driver, City Driver, Jungle Dash, Dino Rush, Snake, Flappy Dash, Brick Breaker, and 2048.",
+    h1: "New Adventure & Classic Games",
     intro:
-      "Check out the newest additions to PlayFree Games: our flagship multi-biome Dino Rush adventure, 12 head-to-head 2-player classics, and 10 real-time Socket.IO multiplayer party games.",
+      "Explore the newest additions to PlayFree: Dino Rush, Hill Driver, City Driver, Jungle Dash, Snake, Flappy Dash, Brick Breaker, and 2048.",
     primaryKeyword: "new free browser games",
-    secondaryKeywords: ["new online games", "latest browser games", "free html5 games 2026"],
+    secondaryKeywords: ["new online games", "hill driver online", "jungle dash browser"],
     ogImage: "/og/new-games.png",
-    lastmod: "2026-12-15",
+    lastmod: "2026-12-17",
     filter: (g) => Boolean(g.isNew),
     faqs: [
       {
-        q: "Which games were added most recently to PlayFree?",
-        a: "The newest wave includes Dino Rush, 12 local/online 2-player games (Chess, Carrom, Air Hockey, and more), and 10 online multiplayer games.",
+        q: "Which games were added most recently?",
+        a: "Hill Driver, City Driver, Jungle Dash, Dino Rush, Snake, Flappy Dash, Brick Breaker, and 2048.",
       },
     ],
   },
@@ -176,19 +165,19 @@ export const CATEGORY_DEFINITIONS = [
     name: "Arcade",
     genreIndex: 0,
     isCoreGenre: true,
-    seoTitle: "Free Arcade Games Online – Play Browser Arcade | PlayFree",
+    seoTitle: "Free Arcade Games Online – Snake, Flappy Dash & Air Hockey | PlayFree",
     metaDescription:
-      "Play free arcade games online with no downloads. Master Gravity Flip, Orbit Escape, Speed Tunnel, Skyhopper 3D, Air Hockey, and Tidepool Forge.",
+      "Play classic arcade games online free: Snake, Flappy Dash, Brick Breaker, and Air Hockey. Instant play with Big Screen support.",
     h1: "Free Arcade Games Online",
     intro:
-      "Pure pick-up-and-play arcade action designed around tight timing, high scores, and crisp one-minute loops. Hop planets in Orbit Escape, reverse rings in Speed Tunnel, battle to 7 in Air Hockey, or double-jump across Skyhopper 3D.",
+      "Timeless arcade classics built for instant fun: Snake, Flappy Dash, Brick Breaker, and Air Hockey.",
     primaryKeyword: "free arcade games",
-    secondaryKeywords: ["arcade games online", "retro arcade browser games", "high score games"],
+    secondaryKeywords: ["arcade games online", "snake online", "brick breaker online"],
     ogImage: "/og/category/arcade.png",
-    lastmod: "2026-12-15",
+    lastmod: "2026-12-17",
     filter: (g) => g.genre === 0,
     faqs: [
-      { q: "Do PlayFree arcade games work with keyboard and touch?", a: "Yes. Every arcade title supports both keyboard shortcuts (Space/Arrows) and responsive on-screen touch controls." },
+      { q: "Do arcade games work with keyboard and touch?", a: "Yes. Every arcade title supports both keyboard controls and on-screen touch buttons." },
     ],
   },
   {
@@ -196,19 +185,19 @@ export const CATEGORY_DEFINITIONS = [
     name: "Action",
     genreIndex: 1,
     isCoreGenre: true,
-    seoTitle: "Free Action Games Online – Fast Browser Action | PlayFree",
+    seoTitle: "Free Action Games Online – Dino Rush & Jungle Dash | PlayFree",
     metaDescription:
-      "Play free action browser games instantly. Sprint through 10 biomes in Dino Rush, sneak past guards in Thief Dash, or battle in Invisible Tag and Finger Football.",
+      "Play fast action games online: Dino Rush, Jungle Dash, Table Tennis, Finger Football, and Tug of War.",
     h1: "Free Action Games Online",
     intro:
-      "Test your reflexes and spatial awareness across fast-paced solo survival runs, 2-player sports duels, and live stealth tag arenas. Dodge lasers, outrun your own shadow, or sprint across 10 biomes in Dino Rush.",
+      "Run, jump, and compete in Dino Rush, Jungle Dash, Table Tennis, Finger Football, and Tug of War.",
     primaryKeyword: "free action browser games",
-    secondaryKeywords: ["action games online", "survival games browser", "fast paced browser games"],
+    secondaryKeywords: ["jungle dash online", "dino rush online", "action browser games"],
     ogImage: "/og/category/action.png",
-    lastmod: "2026-12-15",
+    lastmod: "2026-12-17",
     filter: (g) => g.genre === 1,
     faqs: [
-      { q: "Are there multiplayer action games as well as solo runs?", a: "Yes—play solo in Dino Rush and Laser Escape, duel 2P in Table Tennis and Finger Football, or join 2–8 player Invisible Tag." },
+      { q: "Are there both solo and online action games?", a: "Yes—play solo in Dino Rush and Jungle Dash, or duel online in Table Tennis, Finger Football, and Tug of War." },
     ],
   },
   {
@@ -216,19 +205,19 @@ export const CATEGORY_DEFINITIONS = [
     name: "Puzzle",
     genreIndex: 2,
     isCoreGenre: true,
-    seoTitle: "Free Puzzle Games Online – Logic, Word & Brain | PlayFree",
+    seoTitle: "Free Puzzle Games Online – 2048, Draw & Guess, Word Chain | PlayFree",
     metaDescription:
-      "Play 14 free puzzle games online without downloading. Solve detective grids in Alibi Matrix, rotate circuits in Signal Relay, or play Draw & Guess and Word Chain.",
+      "Play classic puzzle and word games online: 2048, Draw & Guess, Word Chain, Memory Battle, and Brain Battle.",
     h1: "Free Online Puzzle Games",
     intro:
-      "Challenge your mind across logic grids, visual memory mazes, circuit routing, pixel art, word chains, and multiplayer deduction. Every puzzle runs directly in your browser with instant restarts and zero sign-ups.",
+      "Merge tiles in 2048 or challenge friends online in Draw & Guess, Word Chain, Memory Battle, and Brain Battle.",
     primaryKeyword: "free puzzle games",
-    secondaryKeywords: ["online puzzle games", "logic puzzle browser games", "word puzzle games online"],
+    secondaryKeywords: ["2048 online", "draw and guess online", "word chain online"],
     ogImage: "/og/category/puzzle.png",
-    lastmod: "2026-12-15",
+    lastmod: "2026-12-17",
     filter: (g) => g.genre === 2,
     faqs: [
-      { q: "Are there multiplayer puzzle games on PlayFree?", a: "Yes! Play Connect Four and Dots and Boxes 2-player, or join Memory Battle, Word Chain, Draw & Guess, and Brain Battle online." },
+      { q: "Which puzzle games can I play with friends?", a: "Play Draw & Guess, Word Chain, Memory Battle, and Brain Battle in online rooms." },
     ],
   },
   {
@@ -236,19 +225,19 @@ export const CATEGORY_DEFINITIONS = [
     name: "Skill",
     genreIndex: 3,
     isCoreGenre: true,
-    seoTitle: "Free Skill Games Online – Precision & Timing | PlayFree",
+    seoTitle: "Free Skill Games Online – Hill Driver, City Driver & Carrom | PlayFree",
     metaDescription:
-      "Play 14 free skill games in your browser. Test millisecond reflexes in Reaction Duel, aim Carrom and Mini Golf shots, stack skyscrapers, or race WPM in Typing Battle.",
-    h1: "Free Skill & Precision Browser Games",
+      "Play free skill and driving games online: Hill Driver, City Driver, Car Parking, Tower Stack, Carrom, Mini Golf, Reaction Duel, and Typing Battle.",
+    h1: "Free Skill & Driving Games",
     intro:
-      "Sharpen timing, aim, and hand-eye coordination across 14 skill-driven challenges—from Carrom, Mini Golf, and Table Curling to 3D marble mazes, skyscraper stacking, and live multiplayer WPM typing races.",
+      "Test your driving, aiming, and timing across Hill Driver, City Driver, Car Parking, Tower Stack, Carrom, Mini Golf, Reaction Duel, and Typing Battle.",
     primaryKeyword: "free skill games online",
-    secondaryKeywords: ["timing browser games", "aiming games online", "reflex games free"],
+    secondaryKeywords: ["hill driver online", "city driver online", "carrom online", "mini golf online"],
     ogImage: "/og/category/skill.png",
-    lastmod: "2026-12-15",
+    lastmod: "2026-12-17",
     filter: (g) => g.genre === 3,
     faqs: [
-      { q: "Which skill games support two players?", a: "Carrom, Mini Golf, Reaction Duel, and Table Curling support both same-device and online 2-player rooms, while Mini Golf Online and Typing Battle support up to 8 players." },
+      { q: "Which skill games support online play?", a: "Carrom, Mini Golf, Reaction Duel, Typing Battle, and Mini Golf Online all support online rooms." },
     ],
   },
   {
@@ -256,19 +245,39 @@ export const CATEGORY_DEFINITIONS = [
     name: "Strategy",
     genreIndex: 4,
     isCoreGenre: true,
-    seoTitle: "Free Strategy Games Online – Chess, Tactics & Party | PlayFree",
+    seoTitle: "Free Strategy Games Online – Chess, Checkers & Connect Four | PlayFree",
     metaDescription:
-      "Play 13 free strategy games online without login. Challenge friends in Chess and Checkers, build bridges in Bridgeworks, or bluff in Secret Imposter.",
+      "Play classic board strategy games online with friends: Chess, Checkers, Connect Four, and Dots and Boxes.",
     h1: "Free Online Strategy Games",
     intro:
-      "Outthink opponents across classic board games like Chess and Checkers, structural bridge engineering, turn-based territory capture, ecosystem balancing, and social deduction in Secret Imposter.",
+      "Outthink opponents online in timeless board classics: Chess, Checkers, Connect Four, and Dots and Boxes.",
     primaryKeyword: "free strategy games online",
-    secondaryKeywords: ["board strategy browser games", "tactical games no download", "multiplayer strategy games"],
+    secondaryKeywords: ["chess online", "checkers online", "connect four online"],
     ogImage: "/og/category/strategy.png",
-    lastmod: "2026-12-15",
+    lastmod: "2026-12-17",
     filter: (g) => g.genre === 4,
     faqs: [
-      { q: "Can I play strategy board games with a friend online?", a: "Yes. Chess, Checkers, Blind Builder, Territory Capture, and Secret Imposter all support private online rooms." },
+      { q: "Can I play Chess and Checkers online with a friend?", a: "Yes. Every strategy board game supports private room invites and Quick Match." },
+    ],
+  },
+  {
+    slug: "driving-adventure",
+    name: "Driving & Adventure",
+    genreIndex: null,
+    isCoreGenre: false,
+    seoTitle: "Free Driving & Adventure Games – Hill Driver, City Driver & Jungle Dash | PlayFree",
+    metaDescription:
+      "Play Hill Driver, City Driver, Jungle Dash, Dino Rush, and Car Parking free online with Big Screen support.",
+    h1: "Driving & Adventure Games",
+    intro:
+      "Climb steep hills in Hill Driver, weave city highways in City Driver, dash through ruins in Jungle Dash, sprint 10 biomes in Dino Rush, and nail Car Parking.",
+    primaryKeyword: "hill driver and city driver online",
+    secondaryKeywords: ["hill driver online", "city driver online", "jungle dash online", "dino rush"],
+    ogImage: "/og/category/action.png",
+    lastmod: "2026-12-17",
+    filter: (g) => (GAME_SEO_ENTRIES[g.slug]?.themes || []).includes("driving-adventure"),
+    faqs: [
+      { q: "Do driving and adventure games work in full screen?", a: "Yes. Click the Big Screen button on any game card or inside the game bar." },
     ],
   },
   {
@@ -278,17 +287,17 @@ export const CATEGORY_DEFINITIONS = [
     isCoreGenre: false,
     seoTitle: "Free Online Sports & Table Games – Carrom, Golf & Hockey | PlayFree",
     metaDescription:
-      "Play free online sports and tabletop games: Carrom, Air Hockey, Table Tennis, Mini Golf, Finger Football, Table Curling, and Tug of War—local or online.",
+      "Play free online sports and tabletop games: Carrom, Air Hockey, Table Tennis, Mini Golf, Finger Football, and Tug of War.",
     h1: "Free Online Sports & Table Games",
     intro:
-      "Enjoy 8 competitive sports and tabletop favorites right in your browser. Pocket coins in Carrom, smash pucks in Air Hockey, curl granite stones in Table Curling, flick goals in Finger Football, or compete with 8 players in Mini Golf Online.",
+      "Compete online in Carrom, Air Hockey, Table Tennis, Mini Golf, Finger Football, Tug of War, and Mini Golf Online.",
     primaryKeyword: "online sports games",
     secondaryKeywords: ["free sports browser games", "carrom online", "air hockey online", "table tennis online"],
     ogImage: "/og/category/sports.png",
-    lastmod: "2026-12-15",
+    lastmod: "2026-12-17",
     filter: (g) => (GAME_SEO_ENTRIES[g.slug]?.themes || []).includes("sports"),
     faqs: [
-      { q: "Can I play all sports games with two players?", a: "Yes! Every sports game on PlayFree supports 2-player matches, either on the same device or online in private rooms." },
+      { q: "Can I play all sports games online?", a: "Yes! Every sports game on PlayFree connects you online via Quick Match or room codes." },
     ],
   },
   {
@@ -296,19 +305,19 @@ export const CATEGORY_DEFINITIONS = [
     name: "Physics",
     genreIndex: null,
     isCoreGenre: false,
-    seoTitle: "Free Physics Games Online – Bridges, Marble & Golf | PlayFree",
+    seoTitle: "Free Physics Games Online – Hill Driver, Carrom & Mini Golf | PlayFree",
     metaDescription:
-      "Play 10 free physics browser games with no download. Engineer bridges in Bridgeworks, smash towers in Cannon Trajectory, draw ramps, or play Carrom & Mini Golf.",
+      "Play physics-powered browser games online: Hill Driver, Brick Breaker, Carrom, Air Hockey, Mini Golf, and Finger Football.",
     h1: "Free Physics Browser Games",
     intro:
-      "Experiment with gravity, momentum, friction, and elastic collisions across 10 physics-powered browser games—including truss bridge engineering, artillery demolition, 3D board tilting, drawn marble contraptions, and multiplayer putting.",
+      "Experience crisp physics in Hill Driver, Brick Breaker, Carrom, Air Hockey, Mini Golf, and Finger Football.",
     primaryKeyword: "free physics games online",
-    secondaryKeywords: ["physics browser games", "bridge builder online", "marble physics game"],
+    secondaryKeywords: ["physics browser games", "hill driver physics", "mini golf online"],
     ogImage: "/og/category/physics.png",
-    lastmod: "2026-12-15",
+    lastmod: "2026-12-17",
     filter: (g) => (GAME_SEO_ENTRIES[g.slug]?.themes || []).includes("physics"),
     faqs: [
-      { q: "Are PlayFree physics games single-player or multiplayer?", a: "Both—Bridgeworks, Cannon Trajectory, Sketchwright, and Tilt Labyrinth 3D are solo challenges, while Carrom, Air Hockey, Mini Golf, and Table Curling offer 2P and multiplayer physics duels." },
+      { q: "Which physics games can I play solo or online?", a: "Hill Driver and Brick Breaker are instant solo games, while Carrom, Air Hockey, and Mini Golf are playable online." },
     ],
   },
   {
@@ -316,39 +325,19 @@ export const CATEGORY_DEFINITIONS = [
     name: "Brain Games",
     genreIndex: null,
     isCoreGenre: false,
-    seoTitle: "Free Brain Games Online – Memory, Logic & Math | PlayFree",
+    seoTitle: "Free Brain Games Online – 2048, Chess, Memory & Word Chain | PlayFree",
     metaDescription:
-      "Train memory, logic, and quick thinking with 12 free brain games online. Play Alibi Matrix, Signal Relay, Invisible Maze, Chess, Memory Battle, and Brain Battle.",
-    h1: "Free Brain & Logic Games Online",
+      "Train your brain with 2048, Chess, Checkers, Connect Four, Dots and Boxes, Memory Battle, Word Chain, and Brain Battle.",
+    h1: "Free Brain & Board Games Online",
     intro:
-      "Exercise pattern recognition, deductive reasoning, mental arithmetic, and vocabulary across 12 engaging brain games. Solve procedural mysteries, route dual circuits, memorize hidden mazes, or compete live in Brain Battle and Word Chain.",
+      "Sharpen strategy, memory, math, and vocabulary across 2048, Chess, Checkers, Connect Four, Dots and Boxes, Memory Battle, Word Chain, and Brain Battle.",
     primaryKeyword: "brain games online",
-    secondaryKeywords: ["free brain training games", "memory games online", "logic games browser"],
+    secondaryKeywords: ["2048 online", "memory games online", "chess online"],
     ogImage: "/og/category/brain-games.png",
-    lastmod: "2026-12-15",
+    lastmod: "2026-12-17",
     filter: (g) => (GAME_SEO_ENTRIES[g.slug]?.themes || []).includes("brain-games"),
     faqs: [
-      { q: "Which brain games can I play with friends?", a: "Challenge friends in Memory Battle, Word Chain, Brain Battle, Chess, Checkers, Connect Four, and Dots and Boxes." },
-    ],
-  },
-  {
-    slug: "drawing",
-    name: "Drawing & Creative",
-    genreIndex: null,
-    isCoreGenre: false,
-    seoTitle: "Free Drawing Games Online – Sketch, Pixel & Party | PlayFree",
-    metaDescription:
-      "Play free drawing and creative browser games with no download. Host 12-player Draw & Guess parties, paint 8×8 sprites in Pixel Forge, or draw physics ramps.",
-    h1: "Free Drawing & Creative Browser Games",
-    intro:
-      "Turn your mouse or touchscreen into a game controller across four distinct drawing and creative titles—from multiplayer Pictionary-style guessing in Draw & Guess to 8×8 pixel art speedruns and physics ramp sketching.",
-    primaryKeyword: "drawing games online",
-    secondaryKeywords: ["draw and guess online", "creative browser games", "pixel art puzzle game"],
-    ogImage: "/og/category/drawing.png",
-    lastmod: "2026-12-15",
-    filter: (g) => (GAME_SEO_ENTRIES[g.slug]?.themes || []).includes("drawing"),
-    faqs: [
-      { q: "Do drawing games work smoothly with touchscreens and mice?", a: "Yes. Draw & Guess, Draw to Escape, Sketchwright, and Pixel Forge all support smooth pointer dragging on desktop mice, trackpads, tablets, and phones." },
+      { q: "Which brain games can I play with friends?", a: "Challenge friends online in Chess, Checkers, Connect Four, Dots and Boxes, Memory Battle, Word Chain, and Brain Battle." },
     ],
   },
 ];
@@ -361,10 +350,10 @@ export const INFO_PAGES = [
     icon: "Arcade",
     seoTitle: "About PlayFree Games – Free Instant Browser Arcade",
     metaDescription:
-      "Learn about PlayFree Games: 58 free HTML5 single-player, 2-player, and online multiplayer games built for instant browser play with zero downloads or sign-ups.",
+      "Learn about PlayFree Games: 27 classic and adventure single-player, 2-player online, and multiplayer browser games with zero downloads or sign-ups.",
     h1: "About PlayFree Games",
-    lead: "PlayFree Games is a lightweight browser gaming platform built so anyone can jump straight into single-player, two-player, and online multiplayer games in seconds—with zero downloads, zero accounts, and zero paywalls.",
-    lastmod: "2026-12-15",
+    lead: "PlayFree Games is a clean, instant browser gaming platform built around well-known classic and adventure games—with zero downloads and zero accounts.",
+    lastmod: "2026-12-17",
   },
   {
     path: "/contact",
@@ -432,7 +421,7 @@ export const GUIDES = [
     ogImage: "/og/guides/best-free-browser-games-without-downloads.png",
     excerpt:
       "Skip app stores, installers, and forced logins. Here is a curated tour of PlayFree's fastest browser games across quick 1-minute breaks, 3D worlds, logic puzzles, and multiplayer rooms.",
-    targetGames: ["dino-rush", "rooftop-courier", "alibi-matrix", "gravity-flip", "chess", "draw-and-guess"],
+    targetGames: ["dino-rush", "hill-driver", "city-driver", "jungle-dash", "chess", "draw-and-guess"],
     relatedCategories: ["arcade", "puzzle", "sports"],
     sections: [
       {
@@ -542,7 +531,7 @@ export const GUIDES = [
     ogImage: "/og/guides/how-to-improve-dino-rush-high-score.png",
     excerpt:
       "Reaching Outer Space at 4,050+ meters in Dino Rush takes more than tapping Jump. Learn how each biome's gravity, weather physics, and 15 power-ups interact.",
-    targetGames: ["dino-rush", "skyhopper-3d", "gravity-flip"],
+    targetGames: ["dino-rush", "jungle-dash", "hill-driver", "flappy-dash"],
     relatedCategories: ["action", "arcade"],
     sections: [
       {
@@ -653,7 +642,7 @@ export const GUIDES = [
     ogImage: "/og/guides/carrom-rules-and-scoring-explained.png",
     excerpt:
       "Want to beat your friends at Carrom? Understand baseline aiming, why pocketing the Red Queen requires an immediate cover shot, and how to avoid striker fouls.",
-    targetGames: ["carrom", "mini-golf", "table-curling"],
+    targetGames: ["carrom", "mini-golf", "air-hockey"],
     relatedCategories: ["sports", "physics", "skill"],
     sections: [
       {
@@ -706,7 +695,7 @@ export function getEnrichedGame(idOrSlug) {
   const canonicalPath = `/games/${base.slug}`;
   const relatedGames = (seo?.relatedSlugs || [])
     .map((slug) => GAME_CATALOG.find((g) => g.slug === slug))
-    .filter(Boolean);
+    .filter((g) => g && AVAILABLE_GAME_SLUGS.has(g.slug));
 
   return {
     ...base,
@@ -723,13 +712,13 @@ export function getEnrichedGame(idOrSlug) {
 export function getGamesForCategory(slug) {
   const cat = CATEGORY_DEFINITIONS.find((c) => c.slug === slug);
   if (!cat) return [];
-  return GAME_CATALOG.filter(cat.filter);
+  return AVAILABLE_GAMES.filter(cat.filter);
 }
 
 export function getGamesForMode(path) {
   const mode = MODE_PAGES.find((m) => m.path === path);
   if (!mode) return [];
-  return GAME_CATALOG.filter(mode.filter);
+  return AVAILABLE_GAMES.filter(mode.filter);
 }
 
 export function getAllIndexableRoutes() {
@@ -750,7 +739,7 @@ export function getAllIndexableRoutes() {
       priority: "0.85",
       changefreq: "weekly",
     })),
-    ...GAME_CATALOG.map((g) => {
+    ...AVAILABLE_GAMES.map((g) => {
       const seo = GAME_SEO_ENTRIES[g.slug];
       return {
         path: `/games/${g.slug}`,

@@ -1,4 +1,4 @@
-import { GAME_CATALOG, CATEGORIES } from "../../../shared/gameCatalog.js";
+import { AVAILABLE_GAMES, AVAILABLE_GAME_SLUGS, CATEGORIES } from "../../../shared/gameCatalog.js";
 import {
   SITE_URL,
   SITE_NAME,
@@ -176,7 +176,7 @@ export function resolveRoute(pathname = "/", search = "") {
         url: `${SITE_URL}/`,
         inLanguage: "en",
       },
-      buildItemListSchema(GAME_CATALOG, "All Free Browser Games on PlayFree", "/games"),
+      buildItemListSchema(AVAILABLE_GAMES, "All Free Browser Games on PlayFree", "/games"),
     ];
     const faq = buildFaqSchema(HOME_SEO.faqs);
     if (faq) schemas.push(faq);
@@ -193,7 +193,7 @@ export function resolveRoute(pathname = "/", search = "") {
       navActive: "Home",
       headerTitle: "Dashboard",
       breadcrumbs: [{ name: "Home", path: "/" }],
-      games: GAME_CATALOG,
+      games: AVAILABLE_GAMES,
       schemas,
     };
   }
@@ -322,7 +322,7 @@ export function resolveRoute(pathname = "/", search = "") {
   if (path.startsWith("/games/")) {
     const slug = path.slice("/games/".length);
     const game = getEnrichedGame(slug);
-    if (game) {
+    if (game && AVAILABLE_GAME_SLUGS.has(game.slug)) {
       const breadcrumbs = [
         { name: "Home", path: "/" },
         { name: game.categoryName, path: `/category/${game.categorySlug}` },
@@ -498,7 +498,7 @@ export function resolveRoute(pathname = "/", search = "") {
     canonicalPath: path,
     canonicalUrl: `${SITE_URL}${path}`,
     title: "Page Not Found (404) | PlayFree Games",
-    description: "The page you requested could not be found on PlayFree Games. Browse 58 free browser games instead.",
+    description: "The page you requested could not be found on PlayFree Games. Browse all free browser games instead.",
     ogImage: `${SITE_URL}${DEFAULT_OG_IMAGE}`,
     ogType: "website",
     noindex: true,

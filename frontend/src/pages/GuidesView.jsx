@@ -1,23 +1,12 @@
 import React from "react";
 import { GUIDES, CATEGORY_DEFINITIONS } from "../../../shared/gameSeoData.js";
 import { getGameBySlug } from "../catalog";
+import Breadcrumbs from "../components/Breadcrumbs";
 
 export function GuidesHubView({ onNavigate }) {
   return (
     <section className="pf-guides-page">
-      <nav className="pf-breadcrumbs" aria-label="Breadcrumb">
-        <a
-          href="/"
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate("/");
-          }}
-        >
-          Home
-        </a>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">Guides</span>
-      </nav>
+      <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Guides" }]} onNavigate={onNavigate} />
 
       <div className="pf-hub-header">
         <h1 className="pf-page-h1">PlayFree Gaming Guides &amp; Strategies</h1>
@@ -90,29 +79,14 @@ export function GuideArticleView({ guide, onNavigate, renderGameCard }) {
 
   return (
     <article className="pf-article-wrap">
-      <nav className="pf-breadcrumbs" aria-label="Breadcrumb">
-        <a
-          href="/"
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate("/");
-          }}
-        >
-          Home
-        </a>
-        <span aria-hidden="true">/</span>
-        <a
-          href="/guides"
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate("/guides");
-          }}
-        >
-          Guides
-        </a>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{guide.title}</span>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { name: "Home", path: "/" },
+          { name: "Guides", path: "/guides" },
+          { name: guide.title },
+        ]}
+        onNavigate={onNavigate}
+      />
 
       <div className="legal-card pf-article-card">
         <div className="pf-guide-meta">

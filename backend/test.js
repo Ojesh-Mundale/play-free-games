@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { io as ioClient } from "socket.io-client";
-import { GAME_CATALOG } from "../shared/gameCatalog.js";
+import { GAME_CATALOG, AVAILABLE_GAMES } from "../shared/gameCatalog.js";
 import { validateCatalogSeo } from "../shared/gameSeoData.js";
 
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "playfree-"));
@@ -72,12 +72,13 @@ test("Frontend and isolated player profiles", async () => {
 });
 
 test("Catalog integrity across Single, 2P, and Online games", () => {
-  assert.equal(GAME_CATALOG.length, 58);
-  assert.equal(new Set(GAME_CATALOG.map((g) => g.id)).size, 58);
-  assert.equal(new Set(GAME_CATALOG.map((g) => g.slug)).size, 58);
-  assert.equal(GAME_CATALOG.filter((g) => g.playMode === "single").length, 36);
-  assert.equal(GAME_CATALOG.filter((g) => g.playMode === "local2p").length, 12);
-  assert.equal(GAME_CATALOG.filter((g) => g.playMode === "online").length, 10);
+  assert.equal(GAME_CATALOG.length, 85);
+  assert.equal(new Set(GAME_CATALOG.map((g) => g.id)).size, 85);
+  assert.equal(new Set(GAME_CATALOG.map((g) => g.slug)).size, 85);
+  assert.equal(AVAILABLE_GAMES.length, 47);
+  assert.equal(AVAILABLE_GAMES.filter((g) => g.playMode === "single").length, 28);
+  assert.equal(AVAILABLE_GAMES.filter((g) => g.playMode === "local2p").length, 13);
+  assert.equal(AVAILABLE_GAMES.filter((g) => g.playMode === "online").length, 6);
   assert.deepEqual(validateCatalogSeo(), []);
 });
 
@@ -203,4 +204,44 @@ test("Socket.IO multiplayer room lifecycle, 2P online sync, and word-chain", asy
   c3.emit("game:action", { type: "syncState", state: { turn: "b" } });
   c4.emit("game:action", { type: "p2Action", action: { kind: "pull" } }, null);
   await new Promise((res) => setTimeout(res, 120));
+});
+
+test("Site presence visitor counter increments and decrements accurately", async (t) => {
+  if (!server.listening) {
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  }
+  const url = "http://127.0.0.1:" + server.address().port;
+
+  const p1 = ioClient(url, { transports: ["websocket"] });
+  const p2 = ioClient(url, { transports: ["websocket"] });
+  t.after(() => {
+    p1.disconnect();
+    p2.disconnect();
+  });
+
+  await Promise.all([
+    new Promise((res) => p1.on("connect", res)),
+    new Promise((res) => p2.on("connect", res)),
+  ]);
+
+  const count1P = new Promise((res) => {
+    p1.once("presence:count", (n) => res(n));
+  });
+  p1.emit("presence:join");
+  const c1Val = await count1P;
+  assert.ok(c1Val >= 1);
+
+  const count2P = new Promise((res) => {
+    p1.once("presence:count", (n) => res(n));
+  });
+  p2.emit("presence:join");
+  const c2Val = await count2P;
+  assert.equal(c2Val, c1Val + 1);
+
+  const afterLeaveP = new Promise((res) => {
+    p1.once("presence:count", (n) => res(n));
+  });
+  p2.disconnect();
+  const cAfter = await afterLeaveP;
+  assert.equal(cAfter, c1Val);
 });

@@ -1,31 +1,106 @@
 import React, { useState, useEffect, useRef, useReducer, memo, Suspense, lazy, useMemo } from "react";
-import { games, catalog, cats, navs, DINO_RUSH_ID } from "./catalog";
+import { io } from "socket.io-client";
+import { Maximize2, Minimize2, Pause, Play, RotateCcw, X } from "lucide-react";
+import { games, catalog, availableGames, cats, navs, DINO_RUSH_ID, DESI_STREETS_ID } from "./catalog";
 import { icon, art } from "./art";
 import { prefs, connect, sync } from "./storage";
 import {
   HOME_SEO,
-  MODE_PAGES,
   CATEGORY_DEFINITIONS,
-  INFO_PAGES,
-  GUIDES,
   COFFEE_URL,
   getEnrichedGame,
 } from "../../shared/gameSeoData.js";
 import { normalizePath, resolveRoute } from "./seo/routes";
 import SEOHead from "./seo/SEOHead";
 import { initAnalytics, trackEvent, trackPageView } from "./seo/analytics";
+import { enterFullscreen, useFullscreen } from "./utils/fullscreen";
+import Breadcrumbs from "./components/Breadcrumbs";
 import GameDetailView from "./pages/GameDetailView";
 import { GuidesHubView, GuideArticleView } from "./pages/GuidesView";
 import { InfoPageView, CategoriesHubView, NotFoundView } from "./pages/InfoPages";
 
 const DinoRushGame = lazy(() => import("./games/dino-rush/DinoRushGame"));
+const DesiStreets3D = lazy(() => import("./games/desi-streets-3d/DesiStreets3D"));
 const OnlineShell = lazy(() => import("./games/online/shared/OnlineShell"));
-const Local2PShell = lazy(() => import("./games/two-player/shared/Local2PShell"));
+const Worlds3DHost = lazy(() => import("./games/worlds3d/Worlds3DHost"));
+const FamousSoloHost = lazy(() => import("./games/famous-solo/FamousSoloHost"));
 
 const SPOTLIGHT_DESCRIPTIONS = {
+  "desi-streets-3d":
+    "Explore a vibrant 3D Indian open world with Rapier physics, 9 drivable vehicles, markets, villages, trains, weather & day-night cycles.",
   "dino-rush":
-    "Sprint across 10 dynamic biomes, brave 10 weather systems, master 15 power-ups, and conquer 25+ obstacles.",
+    "Sprint across 10 dynamic biomes, dodge 25+ obstacles, and master 15 power-ups.",
 };
+
+const FEATURED_ORDER = [
+  "desi-streets-3d",
+  "sandbox-city",
+  "stunt-arena-3d",
+  "endless-highway",
+  "wild-fox-3d",
+  "neon-slope-3d",
+  "metro-surfer",
+  "crossy-hop",
+  "cube-beat",
+  "jetpack-dash",
+  "moto-stunt-x",
+  "bridge-mad",
+  "trap-devil",
+  "swing-hook",
+  "rope-candy",
+  "jungle-mart",
+  "element-mix",
+  "cookie-factory",
+  "shadow-duel",
+  "street-brawl",
+  "dino-rush",
+  "hill-driver",
+  "city-driver",
+  "jungle-dash",
+  "snake-classic",
+  "flappy-dash",
+  "brick-breaker",
+  "game-2048",
+  "perfect-parking",
+  "stack-the-city",
+  "chess",
+  "carrom",
+  "air-hockey",
+  "table-tennis",
+  "connect-four",
+  "checkers",
+  "dots-and-boxes",
+  "mini-golf",
+  "finger-football",
+  "tug-of-war",
+  "reaction-duel",
+  "draw-and-guess",
+  "word-chain",
+  "memory-battle",
+  "typing-battle",
+  "brain-battle",
+  "mini-golf-online",
+];
+const ORDER_INDEX = new Map(FEATURED_ORDER.map((slug, idx) => [slug, idx]));
+const orderedAvailableGames = [...availableGames].sort(
+  (a, b) => (ORDER_INDEX.get(a.slug) ?? 999) - (ORDER_INDEX.get(b.slug) ?? 999),
+);
+
+const ADVENTURE_SLUGS = new Set([
+  "desi-streets-3d",
+  "sandbox-city",
+  "endless-highway",
+  "wild-fox-3d",
+  "stunt-arena-3d",
+  "metro-surfer",
+  "moto-stunt-x",
+  "bridge-mad",
+  "dino-rush",
+  "hill-driver",
+  "city-driver",
+  "jungle-dash",
+  "perfect-parking",
+]);
 
 const covers = games.map((_, i) => art(i));
 
@@ -33,11 +108,10 @@ const NAV_PATH_MAP = {
   "Home": "/",
   "All Games": "/games",
   "Single Player": "/single-player",
-  "2 Player": "/two-player",
-  "Online Multiplayer": "/multiplayer",
+  "2 Player Online": "/two-player",
+  "Multiplayer": "/multiplayer",
   "Recently Played": "/recent",
   "Favorites": "/favorites",
-  "New Games": "/new-games",
 };
 
 function Icon({ name, fill, size }) {
@@ -50,17 +124,50 @@ function Icon({ name, fill, size }) {
 }
 
 const Player = memo(function Player() {
+  const dlgRef = useRef(null);
+  const { isFullscreen, toggleFullscreen } = useFullscreen(dlgRef);
   return (
-    <dialog id="player" aria-labelledby="nameplate">
-      <div className="row flex items-center gap-2">
-        <button id="back" type="button">✕ Exit</button>
-        <strong id="nameplate" />
-        <button id="pause" type="button">Pause</button>
+    <dialog ref={dlgRef} id="player" aria-labelledby="nameplate">
+      <div className="pf-player-head">
+        <div className="pf-player-group">
+          <button id="back" type="button" aria-label="Exit game">
+            <X size={16} strokeWidth={2.4} aria-hidden="true" />
+            <span>Exit</span>
+          </button>
+          <strong id="nameplate" />
+        </div>
+        <div className="pf-player-group">
+          <button
+            id="fullscreen-btn"
+            type="button"
+            className="pf-icon-btn"
+            title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+            aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+            onClick={toggleFullscreen}
+          >
+            {isFullscreen ? (
+              <Minimize2 size={18} strokeWidth={2.2} aria-hidden="true" />
+            ) : (
+              <Maximize2 size={18} strokeWidth={2.2} aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
-      <div className="row flex items-center gap-2">
-        <b id="score" />
-        <span id="best" />
-        <button id="reset" type="button">Restart</button>
+      <div className="pf-player-sub">
+        <div className="pf-player-group">
+          <b id="score" />
+          <span id="best" />
+        </div>
+        <div className="pf-player-group">
+          <button id="pause" type="button" aria-label="Pause game">
+            <Pause size={15} strokeWidth={2.4} aria-hidden="true" />
+            <span>Pause</span>
+          </button>
+          <button id="reset" type="button" aria-label="Restart game">
+            <RotateCcw size={15} strokeWidth={2.4} aria-hidden="true" />
+            <span>Restart</span>
+          </button>
+        </div>
       </div>
       <div id="stage">
         <canvas width="720" height="720" />
@@ -72,7 +179,7 @@ const Player = memo(function Player() {
   );
 });
 
-function Card({ i, mounted, onOpenPage, onPlay, onFav }) {
+function Card({ i, mounted, onOpenPage, onPlay, onPlayFullscreen, onFav }) {
   const meta = catalog[i];
   const selected = mounted && prefs.fav.includes(i);
   const best = mounted ? prefs.best[i] : 0;
@@ -112,10 +219,20 @@ function Card({ i, mounted, onOpenPage, onPlay, onFav }) {
         <button
           type="button"
           className="pf-quick-play"
-          aria-label={`Launch ${games[i]} now`}
+          aria-label={`Play ${games[i]}`}
           onClick={onPlay}
         >
-          ▶ Play Now
+          <Play size={14} strokeWidth={2.5} aria-hidden="true" />
+          <span>Play</span>
+        </button>
+        <button
+          type="button"
+          className="pf-card-fullscreen"
+          title="Fullscreen"
+          aria-label={`Play ${games[i]} in Fullscreen`}
+          onClick={onPlayFullscreen}
+        >
+          <Maximize2 size={17} strokeWidth={2.2} aria-hidden="true" />
         </button>
       </div>
       <button
@@ -137,10 +254,13 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
   const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState("");
   const [modeFilter, setModeFilter] = useState("all");
-  const [status, setStatus] = useState("Local only");
+  const [, setStatus] = useState("Online");
+  const [onlineCount, setOnlineCount] = useState(null);
   const [dinoOpen, setDinoOpen] = useState(false);
+  const [desiOpen, setDesiOpen] = useState(false);
+  const [world3dGame, setWorld3dGame] = useState(null);
+  const [famousSoloGame, setFamousSoloGame] = useState(null);
   const [onlineSession, setOnlineSession] = useState(null);
-  const [local2pGame, setLocal2pGame] = useState(null);
   const [engineReadyMsg, setEngineReadyMsg] = useState("");
   const [, refresh] = useReducer((n) => n + 1, 0);
 
@@ -212,6 +332,16 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
     }
 
     connect(refresh, setStatus);
+    const presenceSocket = io(
+      (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "") || window.location.origin,
+      { reconnectionAttempts: 10, reconnectionDelay: 1200, timeout: 12000 },
+    );
+    presenceSocket.on("connect", () => presenceSocket.emit("presence:join"));
+    presenceSocket.on("presence:count", (count) => {
+      setOnlineCount(Number.isInteger(count) && count > 0 ? count : null);
+    });
+    presenceSocket.on("disconnect", () => setOnlineCount(null));
+    presenceSocket.on("connect_error", () => setOnlineCount(null));
     const onOnline = () => connect(refresh, setStatus);
     const onPopState = () => {
       setPathname(normalizePath(window.location.pathname));
@@ -242,6 +372,7 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("popstate", onPopState);
       document.removeEventListener("keydown", onKeyDown);
+      presenceSocket.disconnect();
     };
   }, []);
 
@@ -304,73 +435,81 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
     const meta = catalog[i];
     if (!meta) return;
     trackEvent("game_open", { game_slug: meta.slug, play_mode: meta.playMode });
+    if (fullscreen) {
+      enterFullscreen(document.documentElement);
+    }
 
+    if (meta.engineType === "desi-streets-3d") {
+      recordRecentAndBest(i);
+      setDesiOpen(true);
+      return;
+    }
+    if (meta.engineType === "worlds3d") {
+      recordRecentAndBest(i);
+      setWorld3dGame(meta);
+      return;
+    }
+    if (meta.engineType === "famous-solo") {
+      recordRecentAndBest(i);
+      setFamousSoloGame(meta);
+      return;
+    }
     if (meta.engineType === "dino-rush") {
       recordRecentAndBest(i);
       setDinoOpen(true);
-      if (fullscreen) {
-        setTimeout(() => {
-          document.querySelector(".dr-overlay")?.requestFullscreen?.().catch(() => {});
-        }, 180);
-      }
       return;
     }
-    if (meta.engineType === "online2p" || meta.playMode === "local2p") {
-      recordRecentAndBest(i);
-      setLocal2pGame(meta);
-      if (fullscreen) {
-        setTimeout(() => {
-          document.querySelector(".tp-overlay")?.requestFullscreen?.().catch(() => {});
-        }, 180);
-      }
-      return;
-    }
-    if (meta.engineType === "online" || meta.playMode === "online") {
+    if (
+      meta.engineType === "online" ||
+      meta.engineType === "online2p" ||
+      meta.playMode === "online" ||
+      meta.playMode === "local2p"
+    ) {
       recordRecentAndBest(i);
       setOnlineSession({ game: meta, roomCode: "" });
       return;
     }
     const ctrl = await ensureClassicEngine();
     ctrl.start(i);
-    if (fullscreen) {
-      document.getElementById("player")?.requestFullscreen?.().catch(() => {});
-    }
   }
 
   const q = query.trim().toLowerCase();
-  const spotlight = catalog[DINO_RUSH_ID];
+  const spotlight = catalog[DESI_STREETS_ID] || catalog[DINO_RUSH_ID];
 
   const navCount = (n) => {
-    if (n === "All Games") return catalog.length;
-    if (n === "Single Player") return catalog.filter((g) => g.playMode === "single").length;
-    if (n === "2 Player") return catalog.filter((g) => g.playMode === "local2p").length;
-    if (n === "Online Multiplayer") return catalog.filter((g) => g.playMode === "online").length;
-    if (n === "Recently Played") return mounted ? prefs.rec.length : 0;
-    if (n === "Favorites") return mounted ? prefs.fav.length : 0;
-    if (n === "New Games") return catalog.filter((g) => g.isNew).length;
+    if (n === "All Games") return availableGames.length;
+    if (n === "Single Player") return availableGames.filter((g) => g.playMode === "single").length;
+    if (n === "2 Player Online") return availableGames.filter((g) => g.playMode === "local2p").length;
+    if (n === "Multiplayer") return availableGames.filter((g) => g.playMode === "online").length;
+    if (n === "Recently Played") return mounted ? prefs.rec.filter((id) => availableGames.some((g) => g.id === id)).length : 0;
+    if (n === "Favorites") return mounted ? prefs.fav.filter((id) => availableGames.some((g) => g.id === id)).length : 0;
     const catDef = CATEGORY_DEFINITIONS.find((c) => c.name === n);
-    if (catDef) return catalog.filter(catDef.filter).length;
+    if (catDef) return availableGames.filter(catDef.filter).length;
     return null;
   };
 
   // Determine grid items for listing views (Home, Search, Mode Hubs, Category Pages, Personal Views)
   let listIds = [];
   if (q) {
-    listIds = catalog
+    listIds = orderedAvailableGames
       .filter((g) =>
         (g.name + " " + cats[g.genre] + " " + g.playerLabel + " " + g.tags).toLowerCase().includes(q),
       )
       .map((g) => g.id);
   } else if (route.type === "personal") {
     const sourceList = route.personalMode === "fav" ? (mounted ? prefs.fav : []) : mounted ? prefs.rec : [];
-    listIds = sourceList.filter((id) => Boolean(catalog[id]));
+    listIds = sourceList.filter((id) => availableGames.some((g) => g.id === id));
   } else if (route.type === "mode" || route.type === "category") {
-    listIds = route.games.map((g) => g.id);
+    listIds = [...route.games]
+      .sort((a, b) => (ORDER_INDEX.get(a.slug) ?? 999) - (ORDER_INDEX.get(b.slug) ?? 999))
+      .map((g) => g.id);
   } else if (route.type === "home") {
-    listIds = catalog.map((g) => g.id);
+    listIds = orderedAvailableGames.map((g) => g.id);
   }
 
-  if (modeFilter !== "all") {
+  if (modeFilter === "adventure") {
+    listIds = listIds.filter((i) => ADVENTURE_SLUGS.has(catalog[i]?.slug));
+  } else if (modeFilter !== "all") {
     listIds = listIds.filter((i) => catalog[i]?.playMode === modeFilter);
   }
 
@@ -381,12 +520,12 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
       mounted={mounted}
       onOpenPage={(href) => navigate(href)}
       onPlay={() => launchGame(i)}
+      onPlayFullscreen={() => launchGame(i, { fullscreen: true })}
       onFav={() => favorite(i)}
     />
   );
 
   const coreGenres = CATEGORY_DEFINITIONS.filter((c) => c.isCoreGenre);
-  const themeGenres = CATEGORY_DEFINITIONS.filter((c) => !c.isCoreGenre);
 
   const challengeScore = useMemo(() => {
     const p = new URLSearchParams(searchStr || "");
@@ -471,18 +610,6 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
               </a>
             );
           })}
-          <a
-            href="/guides"
-            className={!q && route.navActive === "Guides" ? "on" : ""}
-            onClick={(e) => {
-              e.preventDefault();
-              navigate("/guides");
-            }}
-          >
-            <Icon name="scroll" />
-            Guides
-            <em>{GUIDES.length}</em>
-          </a>
         </nav>
 
         <h2 className="pf-side-heading">Categories</h2>
@@ -508,38 +635,17 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
             );
           })}
           <a
-            href="/categories"
-            className={!q && route.navActive === "Categories" ? "on" : ""}
+            href="/category/driving-adventure"
+            className={!q && route.navActive === "Driving & Adventure" ? "on" : ""}
             onClick={(e) => {
               e.preventDefault();
-              navigate("/categories");
+              navigate("/category/driving-adventure");
             }}
           >
-            <Icon name="globe" />
-            All Categories
-            <em>{CATEGORY_DEFINITIONS.length}</em>
+            <Icon name="spark" />
+            Adventure
+            <em>{availableGames.filter((g) => ADVENTURE_SLUGS.has(g.slug)).length}</em>
           </a>
-        </div>
-
-        <h2 className="pf-side-heading">Legal &amp; Info</h2>
-        <div id="legal">
-          {INFO_PAGES.map((item) => {
-            const active = !q && route.navActive === item.name;
-            return (
-              <a
-                key={item.path}
-                href={item.path}
-                className={active ? "on" : ""}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate(item.path);
-                }}
-              >
-                <Icon name={item.icon} />
-                {item.navLabel}
-              </a>
-            );
-          })}
         </div>
 
         <div id="bottom">
@@ -570,35 +676,49 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
       <div id="veil" onClick={hideDrawer} />
 
       <main>
-        <header className="flex items-center gap-2 sm:gap-3">
+        <header className="pf-topbar">
           <button id="menu" type="button" aria-label="Open navigation menu" onClick={toggleDrawer}>
             <Icon name="hamburger" size={20} />
           </button>
           <b>{q ? "Search results" : route.headerTitle}</b>
-          <span id="local">{engineReadyMsg || status}</span>
-          <a
-            id="coffee-top"
-            href={COFFEE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Buy me a coffee"
-            aria-label="Buy me a coffee"
-          >
-            <Icon name="coffee" />
-          </a>
-          <button
-            type="button"
-            title={mounted && prefs.mute ? "Enable sound" : "Mute sound"}
-            onClick={async () => {
-              flip("mute");
-              if (playerRef.current) playerRef.current.beep();
-            }}
-          >
-            <Icon name={mounted && prefs.mute ? "mute" : "sound"} />
-          </button>
-          <button type="button" title="Toggle theme" onClick={() => flip("dark")}>
-            <Icon name={mounted && prefs.dark ? "sun" : "moon"} />
-          </button>
+          {engineReadyMsg && <span className="pf-loading-pill">{engineReadyMsg}</span>}
+          <div className="pf-header-right">
+            <a
+              id="coffee-top"
+              href={COFFEE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Buy me a coffee"
+              aria-label="Buy me a coffee"
+            >
+              <Icon name="coffee" />
+            </a>
+            <button
+              type="button"
+              title={mounted && prefs.mute ? "Enable sound" : "Mute sound"}
+              aria-label={mounted && prefs.mute ? "Enable sound" : "Mute sound"}
+              onClick={async () => {
+                flip("mute");
+                if (playerRef.current) playerRef.current.beep();
+              }}
+            >
+              <Icon name={mounted && prefs.mute ? "mute" : "sound"} />
+            </button>
+            <button
+              type="button"
+              title="Toggle theme"
+              aria-label="Toggle theme"
+              onClick={() => flip("dark")}
+            >
+              <Icon name={mounted && prefs.dark ? "sun" : "moon"} />
+            </button>
+            {onlineCount > 0 && (
+              <span id="online-count" aria-live="polite" title={`${onlineCount} online now`}>
+                <span aria-hidden="true" />
+                {onlineCount} online
+              </span>
+            )}
+          </div>
         </header>
 
         <div className="wrap">
@@ -634,7 +754,7 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
                 <>
                   <section id="hero">
                     <div>
-                      <small>1P, 2P Online &amp; Party Rooms &nbsp; / &nbsp; {games.length} games</small>
+                      <small>Solo, 2P Online &amp; Multiplayer · {availableGames.length} classic games</small>
                       <h1>
                         Play Free
                         <br />
@@ -645,10 +765,10 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
                         <button
                           id="random"
                           type="button"
-                          onClick={() => launchGame(Math.floor(Math.random() * games.length))}
+                          onClick={() => launchGame(availableGames[Math.floor(Math.random() * availableGames.length)].id)}
                         >
                           <Icon name="dice" />
-                          Surprise me
+                          Play Random
                         </button>
                         <a
                           id="all"
@@ -659,7 +779,7 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
                             navigate("/two-player");
                           }}
                         >
-                          <Icon name="2 Player" />
+                          <Icon name="2 Player Online" />
                           2 Player Online
                         </a>
                         <a
@@ -670,8 +790,8 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
                             navigate("/multiplayer");
                           }}
                         >
-                          <Icon name="Online Multiplayer" />
-                          Online Rooms
+                          <Icon name="Multiplayer" />
+                          Multiplayer
                         </a>
                       </div>
                     </div>
@@ -687,7 +807,7 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
                   <section className="dino-featured" aria-label={`Featured Game ${spotlight.name}`}>
                     <div>
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                        <span className="mode-pill is-new">FEATURED PICK</span>
+                        <span className="mode-pill is-new">FEATURED</span>
                         <span className="mode-pill is-single">{spotlight.playerLabel}</span>
                         <span className="mode-pill">{cats[spotlight.genre]}</span>
                       </div>
@@ -707,18 +827,17 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
                       <div className="buttons">
                         <button type="button" className="cta" onClick={() => launchGame(spotlight.id)}>
                           <Icon name="spark" />
-                          Play {spotlight.name}
+                          Play Now
                         </button>
-                        <a
-                          href={`/games/${spotlight.slug}`}
-                          className="pf-hero-link-btn"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            navigate(`/games/${spotlight.slug}`);
-                          }}
+                        <button
+                          type="button"
+                          className="pf-hero-link-btn pf-icon-btn"
+                          title="Fullscreen"
+                          aria-label={`Play ${spotlight.name} in Fullscreen`}
+                          onClick={() => launchGame(spotlight.id, { fullscreen: true })}
                         >
-                          Controls &amp; Tips
-                        </a>
+                          <Maximize2 size={18} strokeWidth={2.2} aria-hidden="true" />
+                        </button>
                       </div>
                     </div>
                     <a
@@ -737,26 +856,7 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
 
               {!q && (route.type === "mode" || route.type === "category") && (
                 <section className="pf-hub-banner">
-                  <nav className="pf-breadcrumbs" aria-label="Breadcrumb">
-                    {route.breadcrumbs.map((b, idx) => (
-                      <React.Fragment key={b.path}>
-                        {idx > 0 && <span aria-hidden="true">/</span>}
-                        {idx === route.breadcrumbs.length - 1 ? (
-                          <span aria-current="page">{b.name}</span>
-                        ) : (
-                          <a
-                            href={b.path}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              navigate(b.path);
-                            }}
-                          >
-                            {b.name}
-                          </a>
-                        )}
-                      </React.Fragment>
-                    ))}
-                  </nav>
+                  <Breadcrumbs items={route.breadcrumbs} onNavigate={navigate} />
                   <h1 className="pf-page-h1">{route.modePage?.h1 || route.category?.h1}</h1>
                   <p className="pf-hub-lead">{route.modePage?.intro || route.category?.intro}</p>
                 </section>
@@ -767,29 +867,30 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
                   <h1 className="pf-page-h1">{route.headerTitle}</h1>
                   <p className="pf-hub-lead">
                     {route.personalMode === "fav"
-                      ? "Games you marked with a heart are saved locally in your browser."
-                      : "Jump straight back into games you opened recently."}
+                      ? "Games you marked with a heart are saved in your browser."
+                      : "Jump straight back into games you played recently."}
                   </p>
                 </section>
               )}
 
               <div className="row flex items-center justify-between">
                 <h2>
-                  {q ? "Search results" : route.type === "home" ? "All Games" : `${route.headerTitle} Catalog`}
+                  {q ? "Search results" : route.type === "home" ? "Games" : route.headerTitle}
                   <em>{listIds.length}</em>
                 </h2>
                 <button id="view" type="button" onClick={() => flip("list")}>
                   <Icon name={mounted && prefs.list ? "Games" : "list"} />
-                  {mounted && prefs.list ? "Grid view" : "List view"}
+                  {mounted && prefs.list ? "Grid" : "List"}
                 </button>
               </div>
 
-              <div className="mode-filters" role="group" aria-label="Filter by player count">
+              <div className="mode-filters" role="group" aria-label="Filter games">
                 {[
-                  { id: "all", label: "All Player Modes" },
-                  { id: "single", label: "1 Player (Solo)" },
-                  { id: "local2p", label: "2 Player (Local & Online)" },
-                  { id: "online", label: "Online Multiplayer" },
+                  { id: "all", label: "All Games" },
+                  { id: "adventure", label: "Adventure & Driving" },
+                  { id: "single", label: "Single Player" },
+                  { id: "local2p", label: "2 Player Online" },
+                  { id: "online", label: "Multiplayer" },
                 ].map((f) => (
                   <button
                     key={f.id}
@@ -822,164 +923,6 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
                   </p>
                 )}
               </div>
-
-              {!q && route.type === "home" && (
-                <div className="pf-home-seo-sections">
-                  <section className="pf-detail-box">
-                    <div className="pf-section-head">
-                      <h2>Explore by Player Mode &amp; Theme</h2>
-                      <a
-                        href="/categories"
-                        className="pf-inline-link"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigate("/categories");
-                        }}
-                      >
-                        All Categories →
-                      </a>
-                    </div>
-                    <div className="pf-tag-row">
-                      {MODE_PAGES.map((m) => (
-                        <a
-                          key={m.path}
-                          href={m.path}
-                          className="pf-cat-chip is-yellow"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            navigate(m.path);
-                          }}
-                        >
-                          {m.navName}
-                        </a>
-                      ))}
-                      {CATEGORY_DEFINITIONS.map((c) => (
-                        <a
-                          key={c.slug}
-                          href={`/category/${c.slug}`}
-                          className="pf-cat-chip"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            navigate(`/category/${c.slug}`);
-                          }}
-                        >
-                          {c.name} ({catalog.filter(c.filter).length})
-                        </a>
-                      ))}
-                    </div>
-                  </section>
-
-                  <section className="pf-detail-box">
-                    <div className="pf-section-head">
-                      <h2>Gaming Guides &amp; High-Score Tips</h2>
-                      <a
-                        href="/guides"
-                        className="pf-inline-link"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigate("/guides");
-                        }}
-                      >
-                        View All Guides →
-                      </a>
-                    </div>
-                    <div className="pf-guides-grid">
-                      {GUIDES.slice(0, 3).map((gd) => (
-                        <article key={gd.slug} className="pf-guide-card">
-                          <h3>
-                            <a
-                              href={`/guides/${gd.slug}`}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                navigate(`/guides/${gd.slug}`);
-                              }}
-                            >
-                              {gd.title}
-                            </a>
-                          </h3>
-                          <p>{gd.excerpt}</p>
-                        </article>
-                      ))}
-                    </div>
-                  </section>
-
-                  <section className="pf-detail-box">
-                    <h2>Why Play on PlayFree Games?</h2>
-                    <p>
-                      PlayFree Games brings together {catalog.length} free HTML5 browser games built for fast loading on
-                      phones, laptops, and Chromebooks. Jump into solo challenges like{" "}
-                      <a href="/games/dino-rush" onClick={(e) => { e.preventDefault(); navigate("/games/dino-rush"); }}>
-                        Dino Rush
-                      </a>
-                      , share one screen or connect a 2P online room for{" "}
-                      <a href="/games/chess" onClick={(e) => { e.preventDefault(); navigate("/games/chess"); }}>
-                        Chess
-                      </a>{" "}
-                      and{" "}
-                      <a href="/games/carrom" onClick={(e) => { e.preventDefault(); navigate("/games/carrom"); }}>
-                        Carrom
-                      </a>
-                      , or host instant party rooms with up to 12 friends in{" "}
-                      <a href="/games/draw-and-guess" onClick={(e) => { e.preventDefault(); navigate("/games/draw-and-guess"); }}>
-                        Draw &amp; Guess
-                      </a>{" "}
-                      and{" "}
-                      <a href="/games/secret-imposter" onClick={(e) => { e.preventDefault(); navigate("/games/secret-imposter"); }}>
-                        Secret Imposter
-                      </a>
-                      —always with zero downloads and zero registration.
-                    </p>
-                  </section>
-
-                  <section className="pf-detail-box pf-faq-section">
-                    <h2>Frequently Asked Questions</h2>
-                    <div className="pf-faq-list">
-                      {HOME_SEO.faqs.map((f, idx) => (
-                        <details key={idx} open={idx === 0}>
-                          <summary>{f.q}</summary>
-                          <p>{f.a}</p>
-                        </details>
-                      ))}
-                    </div>
-                  </section>
-                </div>
-              )}
-
-              {!q && (route.modePage?.faqs?.length || route.category?.faqs?.length) ? (
-                <div className="pf-home-seo-sections">
-                  <section className="pf-detail-box pf-faq-section">
-                    <h2>Frequently Asked Questions</h2>
-                    <div className="pf-faq-list">
-                      {(route.modePage?.faqs || route.category?.faqs).map((f, idx) => (
-                        <details key={idx} open={idx === 0}>
-                          <summary>{f.q}</summary>
-                          <p>{f.a}</p>
-                        </details>
-                      ))}
-                    </div>
-                  </section>
-                  {themeGenres.length > 0 && (
-                    <section className="pf-detail-box">
-                      <h2>More Curated Collections</h2>
-                      <div className="pf-tag-row">
-                        {CATEGORY_DEFINITIONS.map((c) => (
-                          <a
-                            key={c.slug}
-                            href={`/category/${c.slug}`}
-                            className="pf-cat-chip"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              navigate(`/category/${c.slug}`);
-                            }}
-                          >
-                            {c.name} Games
-                          </a>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-                </div>
-              ) : null}
             </>
           ) : null}
 
@@ -988,8 +931,7 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
               <div>
                 <strong>PlayFree Games</strong>
                 <p>
-                  58 free instant browser games across solo, 2-player, and online multiplayer rooms.
-                  No downloads or accounts required.
+                  {availableGames.length} instant browser games across solo adventures, 2-player online duels, and multiplayer rooms.
                 </p>
               </div>
               <div>
@@ -997,15 +939,15 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
                 <ul>
                   <li><a href="/games" onClick={(e) => { e.preventDefault(); navigate("/games"); }}>All Games</a></li>
                   <li><a href="/single-player" onClick={(e) => { e.preventDefault(); navigate("/single-player"); }}>Single Player</a></li>
-                  <li><a href="/two-player" onClick={(e) => { e.preventDefault(); navigate("/two-player"); }}>2 Player Games</a></li>
-                  <li><a href="/multiplayer" onClick={(e) => { e.preventDefault(); navigate("/multiplayer"); }}>Online Multiplayer</a></li>
-                  <li><a href="/new-games" onClick={(e) => { e.preventDefault(); navigate("/new-games"); }}>New Games</a></li>
+                  <li><a href="/two-player" onClick={(e) => { e.preventDefault(); navigate("/two-player"); }}>2 Player Online</a></li>
+                  <li><a href="/multiplayer" onClick={(e) => { e.preventDefault(); navigate("/multiplayer"); }}>Multiplayer</a></li>
+                  <li><a href="/category/driving-adventure" onClick={(e) => { e.preventDefault(); navigate("/category/driving-adventure"); }}>Driving &amp; Adventure</a></li>
                 </ul>
               </div>
               <div>
                 <h3>Categories</h3>
                 <ul>
-                  {CATEGORY_DEFINITIONS.slice(0, 6).map((c) => (
+                  {coreGenres.map((c) => (
                     <li key={c.slug}>
                       <a href={`/category/${c.slug}`} onClick={(e) => { e.preventDefault(); navigate(`/category/${c.slug}`); }}>
                         {c.name} Games
@@ -1016,14 +958,13 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
                 </ul>
               </div>
               <div>
-                <h3>Resources &amp; Info</h3>
+                <h3>Info</h3>
                 <ul>
-                  <li><a href="/guides" onClick={(e) => { e.preventDefault(); navigate("/guides"); }}>Gaming Guides</a></li>
-                  <li><a href="/about" onClick={(e) => { e.preventDefault(); navigate("/about"); }}>About PlayFree</a></li>
+                  <li><a href="/guides" onClick={(e) => { e.preventDefault(); navigate("/guides"); }}>Guides</a></li>
+                  <li><a href="/about" onClick={(e) => { e.preventDefault(); navigate("/about"); }}>About</a></li>
                   <li><a href="/contact" onClick={(e) => { e.preventDefault(); navigate("/contact"); }}>Contact</a></li>
-                  <li><a href="/privacy" onClick={(e) => { e.preventDefault(); navigate("/privacy"); }}>Privacy Policy</a></li>
-                  <li><a href="/terms" onClick={(e) => { e.preventDefault(); navigate("/terms"); }}>Terms of Service</a></li>
-                  <li><a href="/sitemap.xml">Sitemap XML</a></li>
+                  <li><a href="/privacy" onClick={(e) => { e.preventDefault(); navigate("/privacy"); }}>Privacy</a></li>
+                  <li><a href="/terms" onClick={(e) => { e.preventDefault(); navigate("/terms"); }}>Terms</a></li>
                 </ul>
               </div>
             </div>
@@ -1038,6 +979,21 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
       </main>
 
       <Player />
+
+      {desiOpen && (
+        <Suspense
+          fallback={
+            <div className="dr-overlay" style={{ justifyContent: "center", alignItems: "center" }}>
+              <strong>Loading Desi Streets 3D World...</strong>
+            </div>
+          }
+        >
+          <DesiStreets3D
+            onSaveProgress={(rupees) => recordRecentAndBest(DESI_STREETS_ID, rupees)}
+            onExit={() => setDesiOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {dinoOpen && (
         <Suspense
@@ -1055,22 +1011,36 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
         </Suspense>
       )}
 
-      {local2pGame && (
+      {world3dGame && (
         <Suspense
           fallback={
-            <div className="tp-overlay" style={{ justifyContent: "center", alignItems: "center" }}>
-              <strong>Loading {local2pGame.name}...</strong>
+            <div className="dr-overlay" style={{ justifyContent: "center", alignItems: "center" }}>
+              <strong>Loading {world3dGame.name}...</strong>
             </div>
           }
         >
-          <Local2PShell
-            game={local2pGame}
-            onExit={() => setLocal2pGame(null)}
-            onSwitchOnline={() => {
-              const target = local2pGame;
-              setLocal2pGame(null);
-              setOnlineSession({ game: target, roomCode: "" });
-            }}
+          <Worlds3DHost
+            game={world3dGame}
+            bestScore={mounted ? prefs.best[world3dGame.id] || 0 : 0}
+            onSaveScore={(score) => recordRecentAndBest(world3dGame.id, score)}
+            onExit={() => setWorld3dGame(null)}
+          />
+        </Suspense>
+      )}
+
+      {famousSoloGame && (
+        <Suspense
+          fallback={
+            <div className="dr-overlay" style={{ justifyContent: "center", alignItems: "center" }}>
+              <strong>Loading {famousSoloGame.name}...</strong>
+            </div>
+          }
+        >
+          <FamousSoloHost
+            game={famousSoloGame}
+            bestScore={mounted ? prefs.best[famousSoloGame.id] || 0 : 0}
+            onSaveScore={(score) => recordRecentAndBest(famousSoloGame.id, score)}
+            onExit={() => setFamousSoloGame(null)}
           />
         </Suspense>
       )}
@@ -1087,15 +1057,6 @@ export default function App({ initialPath = "/", initialSearch = "" }) {
             game={onlineSession.game}
             initialRoomCode={onlineSession.roomCode}
             onExit={() => setOnlineSession(null)}
-            onSwitchLocal={
-              onlineSession.game.playMode === "local2p"
-                ? () => {
-                    const target = onlineSession.game;
-                    setOnlineSession(null);
-                    setLocal2pGame(target);
-                  }
-                : undefined
-            }
           />
         </Suspense>
       )}

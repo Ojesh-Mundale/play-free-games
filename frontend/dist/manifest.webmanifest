@@ -1,7 +1,7 @@
 {
   "name": "PlayFree Games",
   "short_name": "PlayFree",
-  "description": "Play 58 free browser games instantly with no downloads or login required.",
+  "description": "Play 27 classic & adventure browser games instantly with no downloads or login required.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f7f5f0",

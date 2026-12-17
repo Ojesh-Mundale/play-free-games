@@ -1,23 +1,12 @@
 import React from "react";
 import { COFFEE_URL, CONTACT_EMAIL, CATEGORY_DEFINITIONS, GUIDES } from "../../../shared/gameSeoData.js";
-import { catalog } from "../catalog";
+import { catalog, availableGames } from "../catalog";
+import Breadcrumbs from "../components/Breadcrumbs";
 
 export function InfoPageView({ infoPage, Icon, onNavigate }) {
   return (
     <section className="legal-card">
-      <nav className="pf-breadcrumbs" aria-label="Breadcrumb">
-        <a
-          href="/"
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate("/");
-          }}
-        >
-          Home
-        </a>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{infoPage.name}</span>
-      </nav>
+      <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: infoPage.name }]} onNavigate={onNavigate} />
 
       <h1 className="pf-info-h1">
         <Icon name={infoPage.icon} size={26} />
@@ -31,22 +20,22 @@ export function InfoPageView({ infoPage, Icon, onNavigate }) {
           <>
             <h2>What Makes PlayFree Different</h2>
             <p>
-              PlayFree Games hosts {catalog.length} free HTML5 browser games built to load quickly on desktop computers,
-              Chromebooks, tablets, and mobile phones—without app installs, pop-up barriers, or mandatory registration.
+              PlayFree Games hosts {availableGames.length} classic and adventure browser games built to load quickly on
+              desktop computers, Chromebooks, tablets, and mobile phones—with zero downloads or accounts.
             </p>
             <h2>Three Ways to Play</h2>
             <ul>
               <li>
-                <strong>Single Player ({catalog.filter((g) => g.playMode === "single").length} Games):</strong> Instant solo runs
-                from Dino Rush&apos;s 10 biomes and 3D challenges to logic grids, circuit routing, and 1-minute arcade games.
+                <strong>Single Player ({availableGames.filter((g) => g.playMode === "single").length} Games):</strong> Instant solo
+                adventures and classics including Desi Streets 3D, Outbreak City 3D, Stunt Arena 3D, Horizon Cruise 3D, Metro Surfer, Crossy Hop, Cube Beat, Dino Rush, Hill Driver, City Driver, Jungle Dash, and more.
               </li>
               <li>
-                <strong>2 Player Local &amp; Online ({catalog.filter((g) => g.playMode === "local2p").length} Games):</strong> Play
-                head-to-head on one keyboard/screen or spin up a private 2P online room in Chess, Carrom, Air Hockey, Table Tennis, and more.
+                <strong>2 Player Online ({availableGames.filter((g) => g.playMode === "local2p").length} Games):</strong> Challenge
+                friends online in private 2P rooms or Quick Match in Chess, Checkers, Connect Four, Carrom, Air Hockey, Table Tennis, and more.
               </li>
               <li>
-                <strong>Online Multiplayer Rooms ({catalog.filter((g) => g.playMode === "online").length} Games):</strong> Invite 2 to
-                12 friends via 6-character codes or QR links in Draw &amp; Guess, Secret Imposter, Typing Battle, Word Chain, and Brain Battle.
+                <strong>Online Multiplayer ({availableGames.filter((g) => g.playMode === "online").length} Games):</strong> Invite friends
+                via 6-character codes or QR links in Draw &amp; Guess, Word Chain, Memory Battle, Typing Battle, Brain Battle, and Mini Golf Online.
               </li>
             </ul>
             <p>
@@ -194,11 +183,7 @@ export function InfoPageView({ infoPage, Icon, onNavigate }) {
 export function CategoriesHubView({ onNavigate }) {
   return (
     <section className="pf-hub-section">
-      <nav className="pf-breadcrumbs" aria-label="Breadcrumb">
-        <a href="/" onClick={(e) => { e.preventDefault(); onNavigate("/"); }}>Home</a>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">Categories</span>
-      </nav>
+      <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Categories" }]} onNavigate={onNavigate} />
       <div className="pf-hub-header">
         <h1 className="pf-page-h1">Browse Game Categories</h1>
         <p className="pf-hub-lead">
@@ -207,7 +192,7 @@ export function CategoriesHubView({ onNavigate }) {
       </div>
       <div className="pf-cat-hub-grid">
         {CATEGORY_DEFINITIONS.map((cat) => {
-          const count = catalog.filter(cat.filter).length;
+          const count = availableGames.filter(cat.filter).length;
           return (
             <a
               key={cat.slug}
