@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import { sfx3d } from "./audio3d";
 import { startOutbreakCity3D } from "./outbreakCity3d";

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { soloAudio } from "./soloAudio";
 
 const ELEMENTS = {

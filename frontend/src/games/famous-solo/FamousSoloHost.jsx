@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import { H, soloAudio, W } from "./soloAudio";
 import { useFullscreen } from "../../utils/fullscreen";
